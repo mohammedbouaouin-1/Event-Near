@@ -1,0 +1,41 @@
+package ma.eventnear.controller;
+
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import lombok.RequiredArgsConstructor;
+import ma.eventnear.dto.referential.CategoryResponse;
+import ma.eventnear.dto.referential.CityResponse;
+import ma.eventnear.dto.referential.EventTypeResponse;
+import ma.eventnear.service.ReferentialService;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/api/v1/referentials")
+@RequiredArgsConstructor
+@Tag(name = "Référentiels", description = "Villes, catégories de prestations et types d'événements")
+public class ReferentialController {
+
+    private final ReferentialService referentialService;
+
+    @GetMapping("/cities")
+    @Operation(summary = "Lister les villes actives (lancement Fès-Meknès)")
+    public List<CityResponse> getCities() {
+        return referentialService.getActiveCities();
+    }
+
+    @GetMapping("/categories")
+    @Operation(summary = "Lister les catégories de prestations actives")
+    public List<CategoryResponse> getCategories() {
+        return referentialService.getActiveCategories();
+    }
+
+    @GetMapping("/event-types")
+    @Operation(summary = "Lister les types d'événements actifs")
+    public List<EventTypeResponse> getEventTypes() {
+        return referentialService.getActiveEventTypes();
+    }
+}
