@@ -1,13 +1,23 @@
 import { Component, inject } from '@angular/core';
 import { ToastService } from '../../core/services/toast.service';
+import { IconComponent } from './icon.component';
 
 @Component({
   selector: 'app-toast-container',
+  imports: [IconComponent],
   template: `
     <div class="toast-stack" role="region" aria-label="Notifications" aria-live="polite">
       @for (toast of toastService.toasts(); track toast.id) {
         <div class="toast" [class]="'toast ' + toast.type" role="status">
-          <span class="toast-dot" aria-hidden="true"></span>
+          <span class="toast-icon" aria-hidden="true">
+            @if (toast.type === 'success') {
+              <app-icon name="check-circle" [size]="18" />
+            } @else if (toast.type === 'error') {
+              <app-icon name="alert-circle" [size]="18" />
+            } @else {
+              <app-icon name="info" [size]="18" />
+            }
+          </span>
           <span class="toast-text">{{ toast.text }}</span>
           <button
             type="button"
@@ -15,8 +25,9 @@ import { ToastService } from '../../core/services/toast.service';
             aria-label="Fermer"
             (click)="toastService.dismiss(toast.id)"
           >
-            ×
+            <app-icon name="x" [size]="15" />
           </button>
+          <span class="toast-bar" aria-hidden="true"></span>
         </div>
       }
     </div>
@@ -29,50 +40,69 @@ import { ToastService } from '../../core/services/toast.service';
       z-index: 120;
       display: flex;
       flex-direction: column;
-      gap: 0.6rem;
-      max-width: min(380px, calc(100vw - 2rem));
+      gap: 0.65rem;
+      max-width: min(390px, calc(100vw - 2rem));
     }
     .toast {
+      position: relative;
+      overflow: hidden;
       display: flex;
       align-items: center;
-      gap: 0.65rem;
-      padding: 0.85rem 1rem;
-      border-radius: 12px;
+      gap: 0.7rem;
+      padding: 0.9rem 1rem 1rem;
+      border-radius: var(--radius);
       background: var(--surface);
       color: var(--text);
       border: 1px solid var(--border);
       box-shadow: var(--shadow-lg);
-      font-size: 0.89rem;
+      font-size: var(--fs-sm);
       font-weight: 500;
-      animation: toastSlideIn 0.22s ease-out;
+      animation: toastSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
-    .toast-dot {
-      width: 9px;
-      height: 9px;
-      border-radius: 50%;
-      flex-shrink: 0;
-    }
-    .toast.success { border-left: 4px solid var(--teal); }
-    .toast.success .toast-dot { background: var(--teal); }
-    .toast.error { border-left: 4px solid var(--danger); }
-    .toast.error .toast-dot { background: var(--danger); }
-    .toast.info { border-left: 4px solid var(--amber); }
-    .toast.info .toast-dot { background: var(--amber); }
-    .toast-text { flex: 1; }
+    .toast-icon { display: inline-flex; flex-shrink: 0; }
+    .toast.success .toast-icon { color: var(--teal); }
+    .toast.error .toast-icon { color: var(--danger); }
+    .toast.info .toast-icon { color: var(--sand); }
+    .toast-text { flex: 1; line-height: 1.45; }
     .toast-close {
       background: none;
       border: none;
       color: var(--muted);
-      font-size: 1.2rem;
-      line-height: 1;
       cursor: pointer;
-      padding: 0.15rem 0.3rem;
-      border-radius: 6px;
+      padding: 0.3rem;
+      border-radius: 8px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
     }
-    .toast-close:hover { background: var(--surface-soft); color: var(--text); }
+    .toast-close:hover { background: var(--surface-soft); color: var(--heading); }
+    .toast-bar {
+      position: absolute;
+      left: 0;
+      bottom: 0;
+      height: 3px;
+      width: 100%;
+      transform-origin: left;
+      animation: toastProgress 4s linear forwards;
+    }
+    .toast.success .toast-bar { background: var(--teal); }
+    .toast.error .toast-bar { background: var(--danger); }
+    .toast.info .toast-bar { background: var(--sand); }
     @keyframes toastSlideIn {
-      from { opacity: 0; transform: translateY(10px) scale(0.98); }
+      from { opacity: 0; transform: translateY(12px) scale(0.98); }
       to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    @keyframes toastProgress {
+      from { transform: scaleX(1); }
+      to { transform: scaleX(0); }
+    }
+    @media (max-width: 640px) {
+      .toast-stack {
+        left: 1rem;
+        right: 1rem;
+        bottom: 1rem;
+        max-width: none;
+      }
     }
   `]
 })

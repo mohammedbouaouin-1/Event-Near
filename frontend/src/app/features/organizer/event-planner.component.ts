@@ -226,13 +226,26 @@ import { EventServiceStatus } from '../../core/models/event.models';
 
               @if (reviewingBookingId() === b.id) {
                 <div class="inline-panel">
-                  <select class="form-control" style="max-width: 120px" [(ngModel)]="reviewRating" aria-label="Note sur 5">
-                    <option [ngValue]="5">5 / 5</option>
-                    <option [ngValue]="4">4 / 5</option>
-                    <option [ngValue]="3">3 / 5</option>
-                    <option [ngValue]="2">2 / 5</option>
-                    <option [ngValue]="1">1 / 5</option>
-                  </select>
+                  <div class="star-picker" role="radiogroup" aria-label="Note sur 5">
+                    @for (n of [1, 2, 3, 4, 5]; track n) {
+                      <button
+                        type="button"
+                        class="star-btn"
+                        [class.active]="n <= (hoverRating() || reviewRating)"
+                        (mouseenter)="hoverRating.set(n)"
+                        (mouseleave)="hoverRating.set(0)"
+                        (click)="reviewRating = n"
+                        [attr.aria-label]="n + ' sur 5'"
+                        [attr.aria-checked]="reviewRating === n"
+                        role="radio"
+                      >
+                        <svg width="20" height="20" viewBox="0 0 24 24" [attr.fill]="n <= (hoverRating() || reviewRating) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                          <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/>
+                        </svg>
+                      </button>
+                    }
+                    <span class="star-val">{{ reviewRating }}/5</span>
+                  </div>
                   <input type="text" class="form-control" [(ngModel)]="reviewComment" placeholder="Votre retour sur la prestation..." />
                   <button type="button" class="btn btn-accent btn-sm" (click)="submitReview(b.id)">Publier</button>
                   <button type="button" class="btn btn-outline btn-sm" (click)="reviewingBookingId.set(null)">Fermer</button>
@@ -350,8 +363,17 @@ import { EventServiceStatus } from '../../core/models/event.models';
 
     .booking-row { padding: 1rem 0; border-bottom: 1px solid var(--border); }
     .booking-row:last-child { border-bottom: none; }
-    .inline-panel { display: flex; gap: 0.5rem; flex-wrap: wrap; padding: 0.6rem 0; align-items: center; }
-    .inline-panel .form-control { max-width: 320px; }
+    .inline-panel { display: flex; gap: 0.6rem; flex-wrap: wrap; padding: 0.7rem 0; align-items: center; }
+    .inline-panel .form-control { max-width: 340px; }
+    .star-picker { display: inline-flex; align-items: center; gap: 0.15rem; padding: 0.25rem 0.55rem; border-radius: var(--radius-sm); background: var(--surface-soft); }
+    .star-btn {
+      width: 34px; height: 34px; border: none; background: transparent; padding: 0;
+      color: var(--muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
+      border-radius: 8px; transition: transform 0.12s ease, color 0.12s ease;
+    }
+    .star-btn:hover { transform: scale(1.12); }
+    .star-btn.active { color: var(--sand); }
+    .star-val { font-size: var(--fs-xs); font-weight: 700; color: var(--heading); margin-left: 0.35rem; font-variant-numeric: tabular-nums; }
 
     .timeline {
       list-style: none; padding: 0.3rem 0 0 0.45rem; margin: 0.45rem 0 0;
@@ -379,6 +401,7 @@ export class EventPlannerComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly cancellingBookingId = signal<number | null>(null);
   protected readonly reviewingBookingId = signal<number | null>(null);
+  protected readonly hoverRating = signal(0);
   protected cancelReason = '';
   protected reviewRating = 5;
   protected reviewComment = '';
@@ -451,7 +474,7 @@ export class EventPlannerComponent implements OnInit {
         this.toast.success('Proposition acceptée. En attente de confirmation du prestataire.');
         this.loadPlanner();
       },
-      error: (err) => this.toast.error(err?.error?.message ?? 'Action impossible.')
+      error: (err) => this.toast.error(err?.error?.message ?? "Oups, cette action n'a pas pu aboutir. Réessayez dans un instant.")
     });
   }
 
@@ -461,7 +484,7 @@ export class EventPlannerComponent implements OnInit {
         this.toast.info('Proposition refusée.');
         this.loadPlanner();
       },
-      error: (err) => this.toast.error(err?.error?.message ?? 'Action impossible.')
+      error: (err) => this.toast.error(err?.error?.message ?? "Oups, cette action n'a pas pu aboutir. Réessayez dans un instant.")
     });
   }
 

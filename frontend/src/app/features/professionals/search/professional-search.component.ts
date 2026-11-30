@@ -271,6 +271,7 @@ interface ActiveFilterChip {
             </div>
           } @else if (professionals().length === 0) {
             <app-empty-state
+              icon="search"
               title="Aucun prestataire ne correspond à ces critères"
               [description]="emptyStateHint()"
             >
@@ -283,8 +284,8 @@ interface ActiveFilterChip {
             </app-empty-state>
           } @else if (viewMode() === 'list') {
             <div class="list-stack" [class.refreshing]="loading()">
-              @for (pro of professionals(); track pro.id) {
-                <article class="card wide-card">
+              @for (pro of professionals(); track pro.id; let idx = $index) {
+                <article class="card wide-card card-enter" [style.animation-delay.ms]="idx * 40">
                   <a [routerLink]="['/professionals', pro.id]" class="wide-media">
                     @if (resolveImg(pro.coverImageUrl); as img) {
                       <img [src]="img" [alt]="pro.businessName" [style.view-transition-name]="'pro-cover-' + pro.id" loading="lazy" />
@@ -356,7 +357,7 @@ interface ActiveFilterChip {
             <div class="editorial-grid" [class.refreshing]="loading()">
               @for (pro of professionals(); track pro.id; let idx = $index) {
                 @if (idx === 0 && professionals().length >= 3) {
-                  <article class="card wide-card spotlight-span">
+                  <article class="card wide-card spotlight-span card-enter" [style.animation-delay.ms]="idx * 40">
                     <a [routerLink]="['/professionals', pro.id]" class="wide-media spotlight-media">
                       @if (resolveImg(pro.coverImageUrl); as img) {
                         <img [src]="img" [alt]="pro.businessName" />
@@ -419,6 +420,8 @@ interface ActiveFilterChip {
                   </article>
                 } @else {
                   <app-pro-card
+                    class="card-enter"
+                    [style.animation-delay.ms]="idx * 40"
                     [pro]="pro"
                     [favoritable]="auth.userRole() === 'ORGANIZER'"
                     [favorite]="favoriteIds().has(pro.id)"
@@ -430,6 +433,21 @@ interface ActiveFilterChip {
           }
         </section>
       </div>
+
+      @if (!mobileFiltersOpen()) {
+        <button
+          type="button"
+          class="mobile-fab-filter"
+          (click)="openMobileFilters()"
+          aria-label="Ouvrir les filtres de recherche"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+          <span>Filtres</span>
+          @if (activeChips().length > 0) {
+            <span class="fab-dot">{{ activeChips().length }}</span>
+          }
+        </button>
+      }
     </div>
   `,
   styles: [`
@@ -706,6 +724,14 @@ interface ActiveFilterChip {
     .editorial-grid.refreshing,
     .list-stack.refreshing { opacity: 0.55; pointer-events: none; }
 
+    .card-enter {
+      animation: cardFadeIn 0.28s ease both;
+    }
+    @keyframes cardFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
     .wide-card {
       padding: 0;
       overflow: hidden;
@@ -780,7 +806,7 @@ interface ActiveFilterChip {
       background: var(--surface-soft); font-size: 0.83rem; font-weight: 700;
       color: var(--heading); white-space: nowrap;
     }
-    .rating-pill svg { color: #e0a100; }
+    .rating-pill svg { color: var(--sand); }
     .rating-pill small { font-weight: 500; color: var(--muted); }
 
     .wide-desc {
@@ -812,7 +838,10 @@ interface ActiveFilterChip {
     .skeleton-card { padding: 0; overflow: hidden; }
     .skeleton-body { padding: 1.25rem; display: flex; flex-direction: column; gap: 0.65rem; }
 
+    .mobile-fab-filter { display: none; }
+
     @media (max-width: 980px) {
+      .explore-shell { padding-bottom: 5.5rem; }
       .explore-layout { grid-template-columns: 1fr; gap: 1.15rem; }
       .mobile-filter-bar {
         display: flex; justify-content: space-between; align-items: center;
@@ -825,6 +854,32 @@ interface ActiveFilterChip {
       }
       .filter-rail { position: static; display: none; }
       .filter-rail.open { display: block; }
+      .mobile-fab-filter {
+        position: fixed;
+        bottom: 1.15rem;
+        left: 50%;
+        transform: translateX(-50%);
+        z-index: 60;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        min-height: 46px;
+        padding: 0.65rem 1.3rem;
+        border-radius: 999px;
+        border: 1px solid rgba(255, 255, 255, 0.16);
+        background: var(--navy);
+        color: #ffffff;
+        font-family: inherit;
+        font-size: 0.9rem;
+        font-weight: 700;
+        box-shadow: 0 12px 28px rgba(15, 23, 42, 0.28);
+        cursor: pointer;
+      }
+      .fab-dot {
+        min-width: 20px; height: 20px; padding: 0 6px; border-radius: 999px;
+        background: var(--teal-btn); color: #ffffff; font-size: 0.74rem; font-weight: 700;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
     }
     @media (max-width: 720px) {
       .editorial-grid { grid-template-columns: 1fr; }
@@ -992,6 +1047,11 @@ export class ProfessionalSearchComponent implements OnInit {
 
   loadResults(): void {
     this.reload$.next();
+  }
+
+  openMobileFilters(): void {
+    this.mobileFiltersOpen.set(true);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
   resetFilters(): void {

@@ -197,7 +197,7 @@ export class ProfileComponent implements OnInit {
       },
       error: (err) => {
         this.savingProfile.set(false);
-        this.toast.error(err?.error?.message ?? 'Erreur lors de la mise à jour.');
+        this.toast.error(err?.error?.message ?? "Nous n'avons pas pu enregistrer vos modifications. Réessayez dans un instant.");
       }
     });
   }

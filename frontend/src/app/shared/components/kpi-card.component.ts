@@ -13,32 +13,34 @@ import { Component, input } from '@angular/core';
   `,
   styles: [`
     .kpi-box {
-      padding: 1.05rem 1.2rem;
+      padding: 1.15rem 1.25rem;
+      border-radius: var(--radius);
       border-left: 3px solid var(--teal);
       display: flex;
       flex-direction: column;
-      gap: 0.2rem;
+      gap: 0.25rem;
     }
-    .kpi-box[data-tone="amber"] { border-left-color: var(--amber); }
+    .kpi-box[data-tone="amber"] { border-left-color: var(--sand); }
     .kpi-box[data-tone="navy"] { border-left-color: var(--navy); }
     .kpi-box[data-tone="danger"] { border-left-color: var(--danger); }
     .kpi-label {
-      font-size: 0.77rem;
+      font-size: var(--fs-xs);
       font-weight: 600;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.05em;
       color: var(--muted);
     }
     .kpi-value {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 1.45rem;
+      font-size: var(--fs-xl);
       font-weight: 800;
       color: var(--heading);
-      line-height: 1.2;
+      line-height: 1.15;
+      font-variant-numeric: tabular-nums;
     }
     .kpi-box[data-tone="danger"] .kpi-value { color: var(--danger); }
     .kpi-hint {
-      font-size: 0.78rem;
+      font-size: var(--fs-xs);
       color: var(--muted);
     }
   `]

@@ -261,6 +261,7 @@ type OrgTab = 'events' | 'create' | 'favorites';
       @if (activeTab() === 'favorites') {
         @if (favorites().length === 0) {
           <app-empty-state
+            icon="heart"
             title="Aucun favori enregistré"
             description="Explorez le catalogue pour sauvegarder les prestataires qui retiennent votre attention."
           >

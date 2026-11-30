@@ -1,14 +1,13 @@
 import { Component, input } from '@angular/core';
+import { IconComponent, IconName } from './icon.component';
 
 @Component({
   selector: 'app-empty-state',
+  imports: [IconComponent],
   template: `
     <div class="card empty-card">
       <div class="empty-icon" aria-hidden="true">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-          <rect x="3" y="4" width="18" height="16" rx="2"/>
-          <path d="M8 2v4M16 2v4M3 10h18"/>
-        </svg>
+        <app-icon [name]="resolvedIcon()" [size]="24" />
       </div>
       <h3>{{ title() }}</h3>
       @if (description()) {
@@ -23,14 +22,15 @@ import { Component, input } from '@angular/core';
     .empty-card {
       text-align: center;
       padding: 2.75rem 1.5rem;
+      border-radius: var(--radius);
       display: flex;
       flex-direction: column;
       align-items: center;
       gap: 0.6rem;
     }
     .empty-icon {
-      width: 52px;
-      height: 52px;
+      width: 54px;
+      height: 54px;
       border-radius: 14px;
       background: var(--teal-soft);
       color: var(--teal);
@@ -39,12 +39,17 @@ import { Component, input } from '@angular/core';
       justify-content: center;
       margin-bottom: 0.25rem;
     }
-    h3 { margin: 0; color: var(--heading); font-size: 1.12rem; }
-    p { margin: 0; color: var(--muted); font-size: 0.9rem; max-width: 440px; }
-    .empty-actions { margin-top: 0.65rem; display: flex; gap: 0.6rem; flex-wrap: wrap; justify-content: center; }
+    h3 { margin: 0; color: var(--heading); font-size: var(--fs-lg); }
+    p { margin: 0; color: var(--muted); font-size: var(--fs-sm); max-width: 440px; line-height: 1.55; }
+    .empty-actions { margin-top: 0.7rem; display: flex; gap: 0.65rem; flex-wrap: wrap; justify-content: center; }
   `]
 })
 export class EmptyStateComponent {
   readonly title = input.required<string>();
   readonly description = input<string>('');
+  readonly icon = input<IconName>('calendar');
+
+  protected resolvedIcon(): IconName {
+    return this.icon();
+  }
 }
