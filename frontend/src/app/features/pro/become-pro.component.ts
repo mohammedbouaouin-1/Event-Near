@@ -1,6 +1,5 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
-import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
-import { Router, RouterLink } from '@angular/router';
+import { RouterLink } from '@angular/router';
 import { AuthService } from '../../core/services/auth.service';
 import { ProfessionalService } from '../../core/services/professional.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -8,7 +7,7 @@ import { ProfessionalCard } from '../../core/models/professional.models';
 
 @Component({
   selector: 'app-become-pro',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [RouterLink],
   template: `
     <div class="container page-wrap">
       <div class="split-stage">
@@ -27,138 +26,83 @@ import { ProfessionalCard } from '../../core/models/professional.models';
             </div>
           </div>
 
-          <div class="human-notes">
-            <ul class="quiet-points">
-              <li>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-                <span>Votre vitrine et vos tarifs en dirhams, gratuitement et sans commission</span>
-              </li>
-              <li>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-                <span>Des demandes sérieuses précisant la date, la ville et le nombre d'invités</span>
-              </li>
-              <li>
-                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-                <span>Un agenda clair pour rester maître de vos disponibilités</span>
-              </li>
-            </ul>
-
-            @if (verifiedPeers().length > 0) {
-              <div class="peers-line">
-                <div class="peer-avatars" aria-hidden="true">
-                  @for (p of verifiedPeers(); track p.id) {
-                    @if (resolveImg(p.coverImageUrl); as url) {
-                      <img [src]="url" alt="" />
-                    }
+          @if (verifiedPeers().length > 0) {
+            <div class="peers-line">
+              <div class="peer-avatars" aria-hidden="true">
+                @for (p of verifiedPeers(); track p.id) {
+                  @if (resolveImg(p.coverImageUrl); as url) {
+                    <img [src]="url" alt="" />
                   }
-                </div>
-                <p>
-                  Déjà présents à Fès :
-                  @for (p of verifiedPeers(); track p.id; let last = $last) {
-                    <a [routerLink]="['/professionals', p.id]">{{ p.businessName }}</a>@if (!last) {, }
-                  }
-                </p>
+                }
               </div>
-            }
-          </div>
+              <p>
+                Déjà présents à Fès :
+                @for (p of verifiedPeers(); track p.id; let last = $last) {
+                  <a [routerLink]="['/professionals', p.id]">{{ p.businessName }}</a>@if (!last) {, }
+                }
+              </p>
+            </div>
+          }
         </section>
 
-        <aside class="form-col">
-          <div class="card signup-card">
+        <aside class="cta-col">
+          <div class="card action-card">
             @if (auth.isAuthenticated()) {
               @if (auth.userRole() === 'PROFESSIONAL') {
-                <span class="form-kicker">Votre espace est prêt</span>
+                <span class="card-kicker">Votre espace est prêt</span>
                 <h2>Bon retour, {{ auth.currentUser()?.firstName }}</h2>
-                <p class="form-sub">
+                <p class="card-sub">
                   Retrouvez votre fiche publique, vos tarifs, vos disponibilités et vos demandes de devis depuis votre tableau de bord.
                 </p>
                 <a routerLink="/pro" class="btn btn-accent full-width">Ouvrir mon espace prestataire</a>
               } @else {
-                <span class="form-kicker">Session en cours</span>
+                <span class="card-kicker">Session en cours</span>
                 <h2>Connecté en tant que {{ currentRoleLabel() }}</h2>
-                <p class="form-sub">
+                <p class="card-sub">
                   Vous êtes actuellement connecté avec <strong>{{ auth.currentUser()?.email }}</strong>.
-                  Fermez cette session si vous souhaitez ouvrir un compte prestataire.
+                  Fermez cette session pour ouvrir un compte prestataire.
                 </p>
                 <div class="stack-actions">
                   <a [routerLink]="auth.getDashboardRoute()" class="btn btn-outline full-width">Retour à mon espace</a>
                   <button type="button" class="btn btn-accent full-width" (click)="switchToProSignup()">
-                    Créer un compte prestataire
+                    Se déconnecter et continuer
                   </button>
                 </div>
               }
             } @else {
-              <span class="form-kicker">Inscription gratuite</span>
-              <h2>Ouvrir votre espace</h2>
-              <p class="form-sub">Quelques informations suffisent pour commencer et publier votre fiche.</p>
-
-              @if (errorMessage()) {
-                <div class="alert-error" role="alert">{{ errorMessage() }}</div>
-              }
-
-              <form [formGroup]="form" (ngSubmit)="submit()">
-                <div class="row-2">
-                  <div class="form-group">
-                    <label for="bp-fn">Prénom *</label>
-                    <input id="bp-fn" type="text" formControlName="firstName" class="form-control" placeholder="Karim" autocomplete="given-name" />
-                  </div>
-                  <div class="form-group">
-                    <label for="bp-ln">Nom *</label>
-                    <input id="bp-ln" type="text" formControlName="lastName" class="form-control" placeholder="Tazi" autocomplete="family-name" />
-                  </div>
-                </div>
-
-                <div class="form-group">
-                  <label for="bp-email">Email *</label>
-                  <input id="bp-email" type="email" formControlName="email" class="form-control" placeholder="contact@votre-activite.ma" autocomplete="email" inputmode="email" />
-                  @if (form.controls.email.touched && form.controls.email.invalid) {
-                    <span class="error-text">Veuillez saisir une adresse email valide.</span>
-                  }
-                </div>
-
-                <div class="form-group">
-                  <label for="bp-phone">Téléphone (optionnel)</label>
-                  <input id="bp-phone" type="tel" formControlName="phone" class="form-control" placeholder="06 XX XX XX XX" autocomplete="tel" />
-                </div>
-
-                <div class="form-group">
-                  <label for="bp-pass">Mot de passe (8 caractères min.) *</label>
-                  <div class="pw-wrap">
-                    <input id="bp-pass" [type]="showPassword() ? 'text' : 'password'" formControlName="password" class="form-control" placeholder="••••••••" autocomplete="new-password" />
-                    <button
-                      type="button"
-                      class="pw-toggle"
-                      (click)="showPassword.set(!showPassword())"
-                      [attr.aria-label]="showPassword() ? 'Masquer le mot de passe' : 'Afficher le mot de passe'"
-                      [attr.aria-pressed]="showPassword()"
-                    >
-                      @if (showPassword()) {
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"/><path d="m1 1 22 22"/></svg>
-                      } @else {
-                        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>
-                      }
-                    </button>
-                  </div>
-                  @if (form.controls.password.touched && form.controls.password.invalid) {
-                    <span class="error-text">Le mot de passe doit contenir au moins 8 caractères.</span>
-                  }
-                </div>
-
-                <button type="submit" class="btn btn-accent full-width" [disabled]="loading()">
-                  {{ loading() ? 'Création en cours...' : 'Commencer gratuitement' }}
-                </button>
-              </form>
-
-              @if (previewName()) {
-                <div class="live-preview">
-                  <span class="lp-dot" aria-hidden="true"></span>
-                  <span>Votre futur espace : <strong>{{ previewName() }}</strong> · Profil prestataire</span>
-                </div>
-              }
-
-              <p class="form-foot">
-                Déjà inscrit ? <a routerLink="/login">Se connecter</a>
+              <span class="card-kicker">Inscription gratuite</span>
+              <h2>Ouvrez votre vitrine en quelques minutes</h2>
+              <p class="card-sub">
+                Créez votre compte prestataire pour publier vos photos, vos formules en dirhams et recevoir des demandes sérieuses.
               </p>
+
+              <ul class="quiet-points">
+                <li>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                  <span>0 % de commission sur vos devis</span>
+                </li>
+                <li>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                  <span>Demandes qualifiées : date, ville et nombre d'invités</span>
+                </li>
+                <li>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                  <span>Agenda clair qui évite les doubles réservations</span>
+                </li>
+                <li>
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                  <span>Badge Vérifié activé après contrôle de votre profil</span>
+                </li>
+              </ul>
+
+              <div class="stack-actions">
+                <a routerLink="/register" [queryParams]="{ role: 'PROFESSIONAL' }" class="btn btn-accent full-width">
+                  Créer mon compte prestataire
+                </a>
+                <a routerLink="/login" class="btn btn-outline full-width">
+                  Déjà inscrit ? Se connecter
+                </a>
+              </div>
             }
           </div>
         </aside>
@@ -193,14 +137,14 @@ import { ProfessionalCard } from '../../core/models/professional.models';
     .page-wrap { padding: 2rem 1.25rem 4rem; }
 
     .split-stage {
-      display: grid; grid-template-columns: minmax(0, 1.15fr) 425px;
+      display: grid; grid-template-columns: minmax(0, 1.18fr) 420px;
       gap: 2.5rem; align-items: stretch;
     }
 
-    .story-col { display: flex; flex-direction: column; gap: 1.4rem; }
+    .story-col { display: flex; flex-direction: column; gap: 1.25rem; }
 
     .photo-frame {
-      position: relative; flex: 1; min-height: 380px;
+      position: relative; flex: 1; min-height: 410px;
       background: #0f172a; box-shadow: var(--shadow);
     }
     .photo-frame img {
@@ -239,20 +183,9 @@ import { ProfessionalCard } from '../../core/models/professional.models';
       color: rgba(241, 245, 249, 0.92); font-size: 0.95rem; line-height: 1.6;
     }
 
-    .human-notes { display: flex; flex-direction: column; gap: 1.15rem; padding: 0 0.2rem; }
-    .quiet-points {
-      list-style: none; margin: 0; padding: 0;
-      display: flex; flex-direction: column; gap: 0.62rem;
-    }
-    .quiet-points li {
-      display: flex; align-items: flex-start; gap: 0.6rem;
-      font-size: 0.91rem; color: var(--text); line-height: 1.5;
-    }
-    .quiet-points svg { color: var(--teal); margin-top: 0.18rem; flex-shrink: 0; }
-
     .peers-line {
       display: flex; align-items: center; gap: 0.85rem; flex-wrap: wrap;
-      padding-top: 1rem; border-top: 1px solid var(--border);
+      padding: 0.25rem 0.2rem 0;
     }
     .peer-avatars { display: inline-flex; }
     .peer-avatars img {
@@ -264,37 +197,30 @@ import { ProfessionalCard } from '../../core/models/professional.models';
     .peers-line a { color: var(--heading); font-weight: 600; }
     .peers-line a:hover { color: var(--teal-dark); text-decoration: underline; }
 
-    .form-col { display: flex; }
-    .signup-card {
-      width: 100%; padding: 2rem; border-radius: 22px; box-shadow: var(--shadow);
+    .cta-col { display: flex; }
+    .action-card {
+      width: 100%; padding: 2.1rem; border-radius: var(--radius); box-shadow: var(--shadow);
       display: flex; flex-direction: column; justify-content: center;
     }
-    .form-kicker {
+    .card-kicker {
       display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
-      letter-spacing: 0.06em; color: var(--teal-dark); margin-bottom: 0.3rem;
+      letter-spacing: 0.06em; color: var(--sand); margin-bottom: 0.35rem;
     }
-    .signup-card h2 { margin: 0 0 0.35rem; font-size: 1.45rem; letter-spacing: -0.02em; }
-    .form-sub { margin: 0 0 1.4rem; font-size: 0.89rem; color: var(--muted); line-height: 1.55; }
+    .action-card h2 { margin: 0 0 0.45rem; font-size: 1.48rem; letter-spacing: -0.02em; line-height: 1.22; }
+    .card-sub { margin: 0 0 1.45rem; font-size: 0.91rem; color: var(--muted); line-height: 1.6; }
+
+    .quiet-points {
+      list-style: none; margin: 0 0 1.65rem; padding: 0;
+      display: flex; flex-direction: column; gap: 0.7rem;
+    }
+    .quiet-points li {
+      display: flex; align-items: flex-start; gap: 0.6rem;
+      font-size: 0.9rem; color: var(--text); line-height: 1.48;
+    }
+    .quiet-points svg { color: var(--teal); margin-top: 0.16rem; flex-shrink: 0; }
+
     .stack-actions { display: flex; flex-direction: column; gap: 0.6rem; }
-    .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
-    .pw-wrap { position: relative; }
-    .pw-wrap .form-control { padding-right: 2.8rem; }
-    .pw-toggle {
-      position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%);
-      width: 34px; height: 34px; border: none; border-radius: 8px; background: transparent;
-      color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-    }
-    .pw-toggle:hover { color: var(--heading); background: var(--surface-soft); }
-    .full-width { width: 100%; margin-top: 0.25rem; }
-    .live-preview {
-      margin-top: 0.9rem; padding: 0.6rem 0.85rem; border-radius: var(--radius-sm);
-      background: var(--surface-soft); font-size: 0.81rem; color: var(--muted);
-      display: flex; align-items: center; gap: 0.5rem;
-    }
-    .live-preview strong { color: var(--heading); }
-    .lp-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--teal); flex-shrink: 0; }
-    .form-foot { text-align: center; margin: 1.2rem 0 0; font-size: 0.88rem; color: var(--muted); }
-    .form-foot a { color: var(--teal-dark); font-weight: 600; }
+    .full-width { width: 100%; }
 
     .calm-steps {
       list-style: none; margin: 3rem 0 0; padding: 2rem 0 0;
@@ -304,7 +230,7 @@ import { ProfessionalCard } from '../../core/models/professional.models';
     .calm-steps li { display: flex; align-items: flex-start; gap: 0.85rem; }
     .calm-steps span {
       font-family: 'Plus Jakarta Sans', sans-serif;
-      font-size: 0.78rem; font-weight: 800; color: var(--teal-dark);
+      font-size: 0.78rem; font-weight: 800; color: var(--sand);
       padding-top: 0.14rem; font-variant-numeric: tabular-nums;
     }
     .calm-steps strong { display: block; font-size: 0.96rem; color: var(--heading); margin-bottom: 0.22rem; }
@@ -316,23 +242,16 @@ import { ProfessionalCard } from '../../core/models/professional.models';
       .calm-steps { grid-template-columns: 1fr; gap: 1.25rem; }
     }
     @media (max-width: 540px) {
-      .row-2 { grid-template-columns: 1fr; }
-      .photo-caption { padding: 1.45rem; }
-      .signup-card { padding: 1.5rem; }
+      .photo-caption, .action-card { padding: 1.5rem; }
     }
   `]
 })
 export class BecomeProComponent implements OnInit {
-  private readonly fb = inject(FormBuilder);
-  private readonly router = inject(Router);
   private readonly proService = inject(ProfessionalService);
   private readonly toast = inject(ToastService);
   protected readonly auth = inject(AuthService);
 
   protected readonly allPros = signal<ProfessionalCard[]>([]);
-  protected readonly loading = signal(false);
-  protected readonly showPassword = signal(false);
-  protected readonly errorMessage = signal<string | null>(null);
 
   protected readonly verifiedPeers = computed(() =>
     this.allPros()
@@ -343,20 +262,6 @@ export class BecomeProComponent implements OnInit {
   protected readonly currentRoleLabel = computed(() =>
     this.auth.userRole() === 'ADMIN' ? 'administrateur' : 'organisateur'
   );
-
-  protected readonly form = this.fb.nonNullable.group({
-    firstName: ['', [Validators.required, Validators.maxLength(100)]],
-    lastName: ['', [Validators.required, Validators.maxLength(100)]],
-    email: ['', [Validators.required, Validators.email]],
-    phone: [''],
-    password: ['', [Validators.required, Validators.minLength(8)]]
-  });
-
-  previewName(): string {
-    const fn = this.form.controls.firstName.value.trim();
-    const ln = this.form.controls.lastName.value.trim();
-    return `${fn} ${ln}`.trim();
-  }
 
   ngOnInit(): void {
     this.proService.search({ sortBy: 'score' }).subscribe({
@@ -370,32 +275,7 @@ export class BecomeProComponent implements OnInit {
   }
 
   switchToProSignup(): void {
-    this.auth.logout(null);
+    this.auth.logout('/register');
     this.toast.info('Session fermée. Vous pouvez créer votre compte prestataire.');
-  }
-
-  submit(): void {
-    if (this.form.invalid) {
-      this.form.markAllAsTouched();
-      return;
-    }
-
-    this.loading.set(true);
-    this.errorMessage.set(null);
-
-    this.auth.register({
-      ...this.form.getRawValue(),
-      role: 'PROFESSIONAL'
-    }).subscribe({
-      next: () => {
-        this.loading.set(false);
-        this.toast.success('Compte prestataire créé. Complétez maintenant votre fiche publique.');
-        this.router.navigate(['/pro']);
-      },
-      error: (err) => {
-        this.loading.set(false);
-        this.errorMessage.set(err?.error?.message ?? 'Impossible de créer le compte pour le moment.');
-      }
-    });
   }
 }
