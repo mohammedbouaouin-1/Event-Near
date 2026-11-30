@@ -38,6 +38,7 @@ export class App {
   protected readonly userMenuOpen = signal(false);
   protected readonly mobileMenuOpen = signal(false);
   protected readonly scrolled = signal(false);
+  protected readonly isHome = signal(true);
   protected readonly currentYear = new Date().getFullYear();
 
   protected readonly userInitials = computed(() => {
@@ -60,7 +61,9 @@ export class App {
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe(() => {
+      .subscribe((e) => {
+        const nav = e as NavigationEnd;
+        this.isHome.set(nav.urlAfterRedirects === '/' || nav.urlAfterRedirects === '');
         this.closeMenus();
         if (firstNavigation) {
           firstNavigation = false;

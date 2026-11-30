@@ -228,21 +228,43 @@ type ProStatusFilter = 'ALL' | VerificationStatus;
               aria-label="Filtrer les utilisateurs"
             />
           </div>
-          @for (u of filteredUsers(); track u.id) {
-            <div class="list-row compact">
-              <div class="row-title">
-                <strong>{{ u.firstName }} {{ u.lastName }}</strong>
-                <span class="muted">({{ u.email }})</span>
-                <span class="badge">{{ formatRole(u.role) }}</span>
-                <span class="badge" [class.badge-teal]="u.active" [class.badge-danger]="!u.active">{{ u.active ? 'Actif' : 'Désactivé' }}</span>
-              </div>
-              @if (u.role !== 'ADMIN') {
-                <button type="button" class="btn btn-outline btn-sm" (click)="toggleUser(u.id)">
-                  {{ u.active ? 'Désactiver' : 'Réactiver' }}
-                </button>
-              }
+          @if (filteredUsers().length > 0) {
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Utilisateur</th>
+                    <th>Rôle</th>
+                    <th>Statut</th>
+                    <th class="col-right">Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (u of filteredUsers(); track u.id) {
+                    <tr>
+                      <td>
+                        <strong>{{ u.firstName }} {{ u.lastName }}</strong>
+                        <span class="cell-sub">{{ u.email }}</span>
+                      </td>
+                      <td><span class="badge">{{ formatRole(u.role) }}</span></td>
+                      <td>
+                        <span class="badge" [class.badge-teal]="u.active" [class.badge-danger]="!u.active">
+                          {{ u.active ? 'Actif' : 'Désactivé' }}
+                        </span>
+                      </td>
+                      <td class="col-right">
+                        @if (u.role !== 'ADMIN') {
+                          <button type="button" class="btn btn-outline btn-sm" (click)="toggleUser(u.id)">
+                            {{ u.active ? 'Désactiver' : 'Réactiver' }}
+                          </button>
+                        }
+                      </td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
             </div>
-          } @empty {
+          } @else {
             <p class="muted">Aucun utilisateur trouvé.</p>
           }
         </div>

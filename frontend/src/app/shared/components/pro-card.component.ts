@@ -18,7 +18,10 @@ const COVER_GRADIENTS = [
     <article class="card pro-card">
       <div class="cover" [class.has-photo]="!!image()" [style.background]="image() ? null : gradient()">
         @if (image(); as url) {
-          <img [src]="url" alt="" [style.view-transition-name]="'pro-cover-' + pro().id" loading="lazy" decoding="async" />
+          <img class="img-primary" [src]="url" alt="" [style.view-transition-name]="'pro-cover-' + pro().id" loading="lazy" decoding="async" />
+          @if (secondaryImage(); as secondUrl) {
+            <img class="img-secondary" [src]="secondUrl" alt="" loading="lazy" decoding="async" aria-hidden="true" />
+          }
         } @else {
           <span class="initials" aria-hidden="true">{{ initials() }}</span>
         }
@@ -124,8 +127,10 @@ const COVER_GRADIENTS = [
       content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
       background: linear-gradient(180deg, rgba(10, 22, 38, 0.24) 0%, transparent 40%, rgba(10, 22, 38, 0.14) 100%);
     }
-    .cover img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.55s ease; }
-    .pro-card:hover .cover img { transform: scale(1.05); }
+    .cover img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.55s ease, opacity 0.42s ease; }
+    .cover .img-secondary { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; }
+    .pro-card:hover .cover .img-primary { transform: scale(1.04); }
+    .pro-card:hover .cover .img-secondary { opacity: 1; transform: scale(1.04); }
     .initials { position: relative; z-index: 1; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 2.2rem; font-weight: 800; color: rgba(255,255,255,0.92); }
 
     .cover-top {
@@ -197,6 +202,7 @@ export class ProCardComponent {
   readonly favoriteToggle = output<number>();
 
   protected readonly image = computed(() => this.proService.resolveImageUrl(this.pro().coverImageUrl));
+  protected readonly secondaryImage = computed(() => this.proService.resolveImageUrl(this.pro().secondaryImageUrl));
   protected readonly initials = computed(() => this.pro().businessName.slice(0, 2).toUpperCase());
   protected readonly gradient = computed(() => COVER_GRADIENTS[this.pro().id % COVER_GRADIENTS.length]);
 }

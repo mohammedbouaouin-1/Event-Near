@@ -103,8 +103,9 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
       }
 
       @if (activeTab() === 'profile') {
-        <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="card panel">
-          <h2>Informations de votre activité</h2>
+        <div class="profile-split">
+          <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="card panel">
+            <h2>Informations de votre activité</h2>
           <div class="grid-2">
             <div class="form-group">
               <label for="p-name">Nom commercial *</label>
@@ -153,8 +154,32 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
             </div>
           </div>
 
-          <button type="submit" class="btn btn-accent">Enregistrer mon profil</button>
-        </form>
+            <button type="submit" class="btn btn-accent">Enregistrer mon profil</button>
+          </form>
+
+          <aside class="preview-aside">
+            <span class="preview-label">Aperçu dans le catalogue</span>
+            <article class="card preview-card">
+              <div class="preview-media">
+                @if (previewCoverUrl(); as url) {
+                  <img [src]="url" alt="" />
+                } @else {
+                  <span class="preview-initials">{{ previewInitials() }}</span>
+                }
+                @if (profile()?.verificationStatus === 'VERIFIED') {
+                  <span class="preview-verified">Vérifié</span>
+                }
+              </div>
+              <div class="preview-body">
+                <span class="preview-kicker">{{ previewCityName() }}</span>
+                <h3>{{ profileForm.controls.businessName.value || 'Nom de votre activité' }}</h3>
+                <p class="muted preview-desc">
+                  {{ profileForm.controls.description.value || 'Votre présentation apparaîtra ici auprès des organisateurs.' }}
+                </p>
+              </div>
+            </article>
+          </aside>
+        </div>
       }
 
       @if (activeTab() === 'services') {
@@ -523,6 +548,27 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
     }
     .chip-check.checked { border-color: var(--teal); background: var(--teal-soft); }
     .split-layout { display: grid; grid-template-columns: 1fr 1.35fr; gap: 1.25rem; align-items: start; }
+    .profile-split { display: grid; grid-template-columns: minmax(0, 1.45fr) 310px; gap: 1.35rem; align-items: start; }
+    .preview-aside { position: sticky; top: 88px; }
+    .preview-label {
+      display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--muted); margin-bottom: 0.55rem;
+    }
+    .preview-card { padding: 0; overflow: hidden; border-radius: var(--radius); }
+    .preview-media {
+      position: relative; height: 175px; background: linear-gradient(135deg, var(--navy) 0%, var(--teal) 100%);
+      display: flex; align-items: center; justify-content: center; overflow: hidden;
+    }
+    .preview-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .preview-initials { font-family: 'Plus Jakarta Sans', sans-serif; font-size: 2rem; font-weight: 800; color: rgba(255,255,255,0.9); }
+    .preview-verified {
+      position: absolute; top: 10px; left: 10px; padding: 0.2rem 0.58rem; border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92); color: #0f766e; font-size: 0.72rem; font-weight: 700;
+    }
+    .preview-body { padding: 1.05rem 1.15rem 1.2rem; }
+    .preview-kicker { display: block; font-size: 0.76rem; font-weight: 600; color: var(--teal-dark); margin-bottom: 0.25rem; }
+    .preview-body h3 { margin: 0 0 0.35rem; font-size: 1.04rem; }
+    .preview-desc { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
     .list-col { display: flex; flex-direction: column; gap: 1rem; }
     .item-head, .deal-row { display: flex; justify-content: space-between; gap: 0.75rem; align-items: flex-start; flex-wrap: wrap; }
     .deal-row { padding: 1rem 0; border-bottom: 1px solid var(--border); }
@@ -549,7 +595,7 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
     .rev-score { display: inline-flex; align-items: center; gap: 0.22rem; font-size: 0.84rem; font-weight: 700; color: var(--heading); font-variant-numeric: tabular-nums; }
     .rev-score svg { color: var(--sand); }
     .review-body { margin: 0.35rem 0 0; max-width: 66ch; font-size: 0.9rem; line-height: 1.6; color: var(--text); }
-    @media (max-width: 820px) { .grid-2, .grid-3, .split-layout, .inbox-layout { grid-template-columns: 1fr; } }
+    @media (max-width: 820px) { .grid-2, .grid-3, .split-layout, .inbox-layout, .profile-split { grid-template-columns: 1fr; } .preview-aside { position: static; } }
   `]
 })
 export class ProWorkspaceComponent implements OnInit {
@@ -952,6 +998,23 @@ export class ProWorkspaceComponent implements OnInit {
 
   resolveImg(url: string): string {
     return this.proService.resolveImageUrl(url) ?? '';
+  }
+
+  previewCoverUrl(): string {
+    const firstImg = this.services()
+      .flatMap((s) => s.images ?? [])
+      .find((i) => !!i.imageUrl);
+    return firstImg ? this.resolveImg(firstImg.imageUrl) : '';
+  }
+
+  previewInitials(): string {
+    const name = this.profileForm.controls.businessName.value.trim();
+    return name ? name.slice(0, 2).toUpperCase() : 'EN';
+  }
+
+  previewCityName(): string {
+    const id = Number(this.profileForm.controls.primaryCityId.value);
+    return this.cities().find((c) => c.id === id)?.name ?? 'Ville principale';
   }
 
   private refreshServices(): void {

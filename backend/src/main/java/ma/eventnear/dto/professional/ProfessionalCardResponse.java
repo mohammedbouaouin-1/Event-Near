@@ -17,6 +17,7 @@ public record ProfessionalCardResponse(
         Boolean isDemo,
         BigDecimal startingPrice,
         String coverImageUrl,
+        String secondaryImageUrl,
         List<String> categories,
         List<String> interventionCities,
         Integer relevanceScore

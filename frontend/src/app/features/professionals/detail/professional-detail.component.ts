@@ -456,8 +456,8 @@ interface RatingBar {
 
               @if (p.reviews.length > 0) {
                 <div class="reviews-list">
-                  @for (rev of p.reviews; track rev.id) {
-                    <article class="card review-card">
+                  @for (rev of p.reviews; track rev.id; let idx = $index) {
+                    <article class="card review-card" [class.featured]="idx === 0">
                       <div class="review-head">
                         <div class="reviewer">
                           <span class="rev-avatar" aria-hidden="true">{{ initialsOf(rev.organizerName) }}</span>
@@ -1003,7 +1003,13 @@ interface RatingBar {
     .rbar-count { text-align: right; }
 
     .reviews-list { display: flex; flex-direction: column; gap: 0.9rem; }
-    .review-card { padding: 1.3rem 1.4rem; border-radius: 14px; }
+    .review-card { padding: 1.3rem 1.4rem; border-radius: var(--radius); }
+    .review-card.featured {
+      border-left: 3px solid var(--sand);
+      background: var(--surface);
+      padding: 1.5rem 1.6rem;
+    }
+    .review-card.featured .review-text { font-size: 0.98rem; color: var(--heading); line-height: 1.68; }
     .review-head { display: flex; justify-content: space-between; align-items: center; gap: 0.65rem; margin-bottom: 0.65rem; }
     .reviewer { display: flex; align-items: center; gap: 0.65rem; }
     .rev-avatar {

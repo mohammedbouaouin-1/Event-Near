@@ -209,13 +209,16 @@ public class ProfessionalSearchService {
                 .min(Comparator.naturalOrder())
                 .orElse(null);
 
-        String coverUrl = allActiveServices.stream()
-                .flatMap(s -> s.getImages().stream())
-                .sorted(Comparator.comparing(ServiceImage::getIsCover).reversed()
-                        .thenComparing(ServiceImage::getDisplayOrder))
+        List<String> orderedImages = allActiveServices.stream()
+                .sorted(Comparator.comparing(ServiceOffering::getId))
+                .flatMap(s -> s.getImages().stream()
+                        .sorted(Comparator.comparing(ServiceImage::getIsCover).reversed()
+                                .thenComparing(ServiceImage::getDisplayOrder)))
                 .map(ServiceImage::getImageUrl)
-                .findFirst()
-                .orElse(null);
+                .distinct()
+                .toList();
+        String coverUrl = orderedImages.isEmpty() ? null : orderedImages.get(0);
+        String secondaryUrl = orderedImages.size() > 1 ? orderedImages.get(1) : null;
 
         List<String> categories = allActiveServices.stream()
                 .map(s -> s.getCategory().getName())
@@ -239,6 +242,7 @@ public class ProfessionalSearchService {
                 profile.getIsDemo(),
                 startingPrice,
                 coverUrl,
+                secondaryUrl,
                 categories,
                 new ArrayList<>(cities),
                 relevanceScore

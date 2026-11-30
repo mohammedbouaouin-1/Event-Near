@@ -1,6 +1,6 @@
 <a href="#main-content" class="skip-link" (click)="skipToContent($event)">Aller au contenu principal</a>
 
-<header class="navbar" [class.scrolled]="scrolled()">
+<header class="navbar" [class.scrolled]="scrolled()" [class.home-top]="isHome() && !scrolled()">
   <div class="container nav-inner">
     <a routerLink="/" class="brand" (click)="closeMenus()">
       <span class="brand-mark" aria-hidden="true">

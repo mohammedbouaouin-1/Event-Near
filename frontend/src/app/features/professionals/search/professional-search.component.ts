@@ -272,9 +272,14 @@ interface ActiveFilterChip {
           } @else if (professionals().length === 0) {
             <app-empty-state
               title="Aucun prestataire ne correspond à ces critères"
-              description="Élargissez votre budget, essayez une autre ville ou retirez un filtre pour voir plus d'adresses."
+              [description]="emptyStateHint()"
             >
-              <button type="button" class="btn btn-accent" (click)="resetFilters()">Afficher tous les prestataires</button>
+              @if (filterSnapshot().maxBudget) {
+                <button type="button" class="btn btn-accent" (click)="clearFilter('maxBudget')">Retirer le plafond de budget</button>
+              } @else if (filterSnapshot().eventDate) {
+                <button type="button" class="btn btn-accent" (click)="clearFilter('eventDate')">Essayer sans date</button>
+              }
+              <button type="button" class="btn btn-outline" (click)="resetFilters()">Afficher tous les prestataires</button>
             </app-empty-state>
           } @else if (viewMode() === 'list') {
             <div class="list-stack" [class.refreshing]="loading()">
@@ -1024,6 +1029,17 @@ export class ProfessionalSearchComponent implements OnInit {
     if (!y || !m || !d) return iso;
     return new Intl.DateTimeFormat('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })
       .format(new Date(y, m - 1, d));
+  }
+
+  emptyStateHint(): string {
+    const f = this.filterSnapshot();
+    if (f.maxBudget) {
+      return `Aucun prestataire trouvé sous ${this.formatAmount(f.maxBudget)} DH. Retirez le plafond de budget pour voir toutes les adresses disponibles.`;
+    }
+    if (f.eventDate) {
+      return `Aucun prestataire n'est libre le ${this.formatLongDate(f.eventDate)} avec ces critères.`;
+    }
+    return "Essayez une autre ville ou réinitialisez les filtres pour explorer tout le catalogue.";
   }
 
   toggleFavorite(proId: number): void {

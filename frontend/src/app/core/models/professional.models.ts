@@ -64,6 +64,7 @@ export interface ProfessionalCard {
   isDemo: boolean;
   startingPrice?: number | null;
   coverImageUrl?: string | null;
+  secondaryImageUrl?: string | null;
   categories: string[];
   interventionCities: string[];
   relevanceScore?: number;
