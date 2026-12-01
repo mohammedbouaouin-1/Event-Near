@@ -42,11 +42,12 @@ import { AuthService } from '../../../core/services/auth.service';
           }
 
           <form [formGroup]="form" (ngSubmit)="submit()">
-            <div class="role-toggle">
+            <div class="role-toggle" role="group" aria-label="Type de compte">
               <button
                 type="button"
                 class="role-btn"
                 [class.active]="!isProMode()"
+                [attr.aria-pressed]="!isProMode()"
                 (click)="setRole('ORGANIZER')"
               >
                 <strong>Organisateur</strong>
@@ -56,6 +57,7 @@ import { AuthService } from '../../../core/services/auth.service';
                 type="button"
                 class="role-btn"
                 [class.active]="isProMode()"
+                [attr.aria-pressed]="isProMode()"
                 (click)="setRole('PROFESSIONAL')"
               >
                 <strong>Professionnel</strong>

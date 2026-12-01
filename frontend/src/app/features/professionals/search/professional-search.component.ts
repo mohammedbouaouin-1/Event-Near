@@ -1,5 +1,5 @@
 import { DecimalPipe } from '@angular/common';
-import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterLink } from '@angular/router';
@@ -64,12 +64,14 @@ interface ActiveFilterChip {
         <div class="mobile-filter-bar">
           <button type="button" class="btn btn-outline btn-sm" (click)="mobileFiltersOpen.set(!mobileFiltersOpen())">
             <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-            Filtres
+            {{ mobileFiltersOpen() ? 'Fermer les filtres' : 'Filtres' }}
             @if (activeChips().length > 0) {
               <span class="count-dot">{{ activeChips().length }}</span>
             }
           </button>
-          <span class="mobile-count">{{ professionals().length }} résultat(s)</span>
+          @if (activeChips().length > 0) {
+            <button type="button" class="reset-link" (click)="resetFilters()">Réinitialiser</button>
+          }
         </div>
 
         <aside class="filter-rail" [class.open]="mobileFiltersOpen()" aria-label="Filtres de recherche">
@@ -434,7 +436,7 @@ interface ActiveFilterChip {
         </section>
       </div>
 
-      @if (!mobileFiltersOpen()) {
+      @if (!mobileFiltersOpen() && showMobileFab()) {
         <button
           type="button"
           class="mobile-fab-filter"
@@ -907,6 +909,12 @@ export class ProfessionalSearchComponent implements OnInit {
   protected readonly loading = signal(true);
   protected readonly viewMode = signal<'editorial' | 'list'>('editorial');
   protected readonly mobileFiltersOpen = signal(false);
+  protected readonly showMobileFab = signal(false);
+
+  @HostListener('window:scroll')
+  onWindowScroll(): void {
+    this.showMobileFab.set(window.scrollY > 240);
+  }
   protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
   protected readonly budgetPresets = [5000, 10000, 20000] as const;

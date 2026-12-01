@@ -72,7 +72,7 @@ import { EventServiceStatus } from '../../core/models/event.models';
               <dd>{{ d.budget.confirmedAmount | number:'1.0-0' }} DH</dd>
             </div>
             <div>
-              <dt><i class="leg-dot pending"></i>En attente</dt>
+              <dt><i class="leg-dot pending"></i>Réservations en attente</dt>
               <dd>{{ d.budget.pendingAmount | number:'1.0-0' }} DH</dd>
             </div>
             <div>

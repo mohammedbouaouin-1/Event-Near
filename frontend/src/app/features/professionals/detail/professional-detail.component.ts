@@ -153,6 +153,8 @@ interface RatingBar {
                   <img
                     [src]="photo.url"
                     [alt]="photo.caption"
+                    width="800"
+                    height="520"
                     [style.view-transition-name]="idx === 0 ? 'pro-cover-' + p.id : null"
                     [attr.loading]="idx === 0 ? 'eager' : 'lazy'"
                   />
@@ -287,7 +289,7 @@ interface RatingBar {
                       <div class="offer-thumbs">
                         @for (img of service.images.slice(0, 3); track img.id) {
                           <button type="button" class="offer-thumb" (click)="openLightboxByUrl(resolveImg(img.imageUrl))" [attr.aria-label]="'Voir un aperçu de ' + service.title">
-                            <img [src]="resolveImg(img.imageUrl)" [alt]="service.title" loading="lazy" />
+                            <img [src]="resolveImg(img.imageUrl)" [alt]="service.title" width="72" height="54" loading="lazy" />
                           </button>
                         }
                       </div>
@@ -1374,12 +1376,26 @@ export class ProfessionalDetailComponent implements OnInit {
   extractIncludedItems(desc?: string | null): string[] {
     if (!desc || desc.length > 240) return [];
     const cleaned = desc.trim().replace(/\.$/, '');
-    const parts = cleaned
-      .split(/,\s*|\s+et\s+/i)
+    const rawParts = cleaned
+      .split(/,\s*/)
       .map((s) => s.trim())
-      .filter((s) => s.length >= 3 && s.length <= 62);
-    if (parts.length < 3 || parts.length > 8) return [];
-    return parts.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
+      .filter((s) => s.length >= 3);
+
+    const parts: string[] = [];
+    rawParts.forEach((seg, idx) => {
+      if (idx === rawParts.length - 1 && /\s+et\s+/i.test(seg)) {
+        const pair = seg.split(/\s+et\s+/i).map((s) => s.trim());
+        if (pair.length === 2 && pair[0].split(/\s+/).length >= 2 && pair[1].split(/\s+/).length >= 2) {
+          parts.push(pair[0], pair[1]);
+          return;
+        }
+      }
+      parts.push(seg);
+    });
+
+    const filtered = parts.filter((s) => s.length >= 3 && s.length <= 68);
+    if (filtered.length < 3 || filtered.length > 8) return [];
+    return filtered.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
   }
 
   shiftMonth(delta: number): void {

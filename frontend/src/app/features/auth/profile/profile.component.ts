@@ -60,6 +60,15 @@ import { ToastService } from '../../../core/services/toast.service';
         </form>
 
         <form [formGroup]="passwordForm" (ngSubmit)="changePassword()" class="card panel">
+          <input
+            type="email"
+            autocomplete="username"
+            [value]="auth.currentUser()?.email ?? ''"
+            class="sr-only"
+            tabindex="-1"
+            aria-hidden="true"
+            readonly
+          />
           <div class="panel-head">
             <h2>Sécurité du compte</h2>
             <p class="muted">Utilisez un mot de passe d'au moins 8 caractères pour sécuriser votre accès.</p>

@@ -110,31 +110,41 @@ interface FeaturedQuote {
           </a>
         </div>
 
-        <div class="cat-mosaic">
-          @if (loadingCats()) {
-            @for (i of skeletons; track i) {
-              <div class="skeleton cat-skeleton" [class.wide]="i <= 2" aria-hidden="true"></div>
+        @if (loadError()) {
+          <div class="load-fallback card" role="alert">
+            <div>
+              <strong>Catalogue momentanément indisponible</strong>
+              <p>Impossible de charger les catégories et prestataires pour le moment.</p>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" (click)="loadCatalog()">Réessayer</button>
+          </div>
+        } @else {
+          <div class="cat-mosaic">
+            @if (loadingCats()) {
+              @for (i of skeletons; track i) {
+                <div class="skeleton cat-skeleton" [class.wide]="i <= 2" aria-hidden="true"></div>
+              }
+            } @else {
+              @for (cat of orderedCategories(); track cat.id; let idx = $index) {
+                <a
+                  [routerLink]="['/explore']"
+                  [queryParams]="{ categoryId: cat.id }"
+                  class="cat-card"
+                  [class.wide]="isWideCategory(idx, orderedCategories().length)"
+                >
+                  <img [src]="categoryImage(cat.slug)" [alt]="cat.name" width="600" height="360" loading="lazy" decoding="async" />
+                  @if (categoryCount(cat.name) > 0) {
+                    <span class="cat-count">{{ categoryCount(cat.name) }} {{ categoryCount(cat.name) > 1 ? 'prestataires' : 'prestataire' }}</span>
+                  }
+                  <div class="cat-overlay">
+                    <h3>{{ cat.name }}</h3>
+                    <p>{{ cat.description }}</p>
+                  </div>
+                </a>
+              }
             }
-          } @else {
-            @for (cat of categories(); track cat.id; let idx = $index) {
-              <a
-                [routerLink]="['/explore']"
-                [queryParams]="{ categoryId: cat.id }"
-                class="cat-card"
-                [class.wide]="idx < 2"
-              >
-                <img [src]="categoryImage(cat.slug)" [alt]="cat.name" loading="lazy" decoding="async" />
-                @if (categoryCount(cat.name) > 0) {
-                  <span class="cat-count">{{ categoryCount(cat.name) }} {{ categoryCount(cat.name) > 1 ? 'prestataires' : 'prestataire' }}</span>
-                }
-                <div class="cat-overlay">
-                  <h3>{{ cat.name }}</h3>
-                  <p>{{ cat.description }}</p>
-                </div>
-              </a>
-            }
-          }
-        </div>
+          </div>
+        }
       </div>
     </section>
 
@@ -206,7 +216,7 @@ interface FeaturedQuote {
           </div>
 
           <div class="cta-arch arch-frame" aria-hidden="true">
-            <img src="/images/decoration.jpg" alt="" loading="lazy" />
+            <img src="/images/decoration.jpg" alt="" width="340" height="400" loading="lazy" />
           </div>
         </div>
       </div>
@@ -297,6 +307,18 @@ interface FeaturedQuote {
     .see-all:hover { text-decoration: underline; }
 
     .cat-mosaic { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; }
+    .load-fallback {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+      padding: 1.25rem 1.4rem;
+    }
+    .load-fallback strong { display: block; color: var(--heading); margin-bottom: 0.2rem; }
+    .load-fallback p { margin: 0; font-size: 0.9rem; color: var(--muted); }
+    .load-fallback {
+      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
+      padding: 1.25rem 1.4rem;
+    }
+    .load-fallback strong { display: block; color: var(--heading); margin-bottom: 0.2rem; }
+    .load-fallback p { margin: 0; font-size: 0.9rem; color: var(--muted); }
     .cat-skeleton { height: 205px; border-radius: var(--radius); }
     .cat-skeleton.wide { grid-column: span 2; height: 265px; }
     .cat-card {
@@ -404,6 +426,16 @@ export class HomeComponent implements OnInit {
   protected readonly featuredQuote = signal<FeaturedQuote | null>(null);
   protected readonly loadingCats = signal(true);
   protected readonly loadingPros = signal(true);
+  protected readonly loadError = signal(false);
+
+  protected readonly orderedCategories = computed(() => {
+    const cats = [...this.categories()];
+    if (this.allPros().length === 0) return cats;
+    return cats.sort((a, b) => {
+      const diff = this.categoryCount(b.name) - this.categoryCount(a.name);
+      return diff !== 0 ? diff : a.name.localeCompare(b.name, 'fr');
+    });
+  });
 
   protected readonly skeletons = [1, 2, 3, 4, 5, 6];
   protected readonly scenes = [
@@ -429,12 +461,25 @@ export class HomeComponent implements OnInit {
   ]);
 
   ngOnInit(): void {
+    this.loadCatalog();
+    this.startCarousel();
+    this.destroyRef.onDestroy(() => this.stopCarousel());
+  }
+
+  loadCatalog(): void {
+    this.loadError.set(false);
+    this.loadingCats.set(true);
+    this.loadingPros.set(true);
+
     this.referentialService.getCategories().subscribe({
       next: (data) => {
         this.categories.set(data);
         this.loadingCats.set(false);
       },
-      error: () => this.loadingCats.set(false)
+      error: () => {
+        this.loadingCats.set(false);
+        this.loadError.set(true);
+      }
     });
 
     this.proService.search({ sortBy: 'score' }).subscribe({
@@ -446,11 +491,16 @@ export class HomeComponent implements OnInit {
           this.loadRealQuote(topRated.id);
         }
       },
-      error: () => this.loadingPros.set(false)
+      error: () => {
+        this.loadingPros.set(false);
+        this.loadError.set(true);
+      }
     });
+  }
 
-    this.startCarousel();
-    this.destroyRef.onDestroy(() => this.stopCarousel());
+  isWideCategory(index: number, total: number): boolean {
+    if (index < 2) return true;
+    return total === 8 && index >= 6;
   }
 
   private loadRealQuote(proId: number): void {
