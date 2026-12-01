@@ -14,7 +14,11 @@ export type IconName =
   | 'filter'
   | 'x'
   | 'arrow-right'
-  | 'arrow-left';
+  | 'arrow-left'
+  | 'clock'
+  | 'sparkles'
+  | 'shield'
+  | 'users';
 
 @Component({
   selector: 'app-icon',
@@ -45,6 +49,10 @@ export type IconName =
         @case ('x') { <path d="M18 6 6 18M6 6l12 12" /> }
         @case ('arrow-right') { <path d="M5 12h14M13 6l6 6-6 6" /> }
         @case ('arrow-left') { <path d="M19 12H5M11 18l-6-6 6-6" /> }
+        @case ('clock') { <circle cx="12" cy="12" r="9" /><polyline points="12 7 12 12 15.5 14" /> }
+        @case ('sparkles') { <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" /><path d="M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3" /> }
+        @case ('shield') { <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" /><path d="m9.2 12.2 2 2 3.8-4" /> }
+        @case ('users') { <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /> }
       }
     </svg>
   `,
