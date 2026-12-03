@@ -72,6 +72,14 @@ export class PlannerService {
     return this.http.post<ProposalItem>(`${this.api}/pro/quote-requests/${quoteRequestId}/proposals`, payload);
   }
 
+  listProProposals(): Observable<ProposalItem[]> {
+    return this.http.get<ProposalItem[]>(`${this.api}/pro/proposals`);
+  }
+
+  withdrawProposal(proposalId: number): Observable<ProposalItem> {
+    return this.http.patch<ProposalItem>(`${this.api}/pro/proposals/${proposalId}/withdraw`, {});
+  }
+
   listProBookings(): Observable<BookingItem[]> {
     return this.http.get<BookingItem[]>(`${this.api}/pro/bookings`);
   }

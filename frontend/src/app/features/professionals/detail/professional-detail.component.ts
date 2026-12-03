@@ -534,6 +534,11 @@ interface RatingBar {
                           <option [value]="ev.id">{{ ev.title }} ({{ ev.eventDate | date:'dd/MM/yyyy' }})</option>
                         }
                       </select>
+                      @if (selectedEventDateConflict(); as conflict) {
+                        <p class="date-conflict" role="alert">
+                          Ce prestataire est déjà {{ conflict === 'BOOKED' ? 'réservé' : 'indisponible' }} à la date de votre événement.
+                        </p>
+                      }
                     </div>
 
                     @if (selectedEventServices().length > 0) {
@@ -542,7 +547,9 @@ interface RatingBar {
                         <select id="q-srv" class="form-control" [(ngModel)]="selectedEventServiceId">
                           <option value="">Sélectionner un besoin</option>
                           @for (srv of selectedEventServices(); track srv.id) {
-                            <option [value]="srv.id">{{ srv.categoryName }}</option>
+                            <option [value]="srv.id" [disabled]="srv.status === 'CONFIRMED'">
+                              {{ srv.categoryName }}{{ srv.status === 'CONFIRMED' ? ' (déjà confirmé)' : '' }}
+                            </option>
                           }
                         </select>
                       </div>
@@ -1051,6 +1058,11 @@ interface RatingBar {
       border: none; background: transparent; padding: 0;
       font-family: inherit; font-size: 0.76rem; font-weight: 600; color: var(--muted); cursor: pointer;
     }
+    .date-conflict {
+      margin: 0.45rem 0 0; padding: 0.5rem 0.72rem; border-radius: var(--radius-sm);
+      background: var(--danger-soft); color: var(--danger);
+      font-size: 0.81rem; font-weight: 600; line-height: 1.4;
+    }
     .recap-clear:hover { color: var(--heading); text-decoration: underline; }
 
     .quote-copy { margin: 0 0 1.1rem; font-size: 0.89rem; line-height: 1.58; }
@@ -1265,6 +1277,14 @@ export class ProfessionalDetailComponent implements OnInit {
     return this.myEvents().find((e) => e.id === id)?.services ?? [];
   });
 
+  protected readonly selectedEventDateConflict = computed<AvailabilityStatus | null>(() => {
+    const id = Number(this.selectedEventId());
+    const ev = this.myEvents().find((e) => e.id === id);
+    if (!ev) return null;
+    const hit = (this.pro()?.upcomingUnavailableDates ?? []).find((u) => u.unavailableDate === ev.eventDate);
+    return hit?.status ?? null;
+  });
+
   protected readonly calendarMonthLabel = computed(() => this.monthFormatter.format(this.calendarBase()));
 
   protected readonly isCurrentMonth = computed(() => {
@@ -1377,7 +1397,7 @@ export class ProfessionalDetailComponent implements OnInit {
     if (!desc || desc.length > 240) return [];
     const cleaned = desc.trim().replace(/\.$/, '');
     const rawParts = cleaned
-      .split(/,\s*/)
+      .split(/,(?!\d)\s*/)
       .map((s) => s.trim())
       .filter((s) => s.length >= 3);
 

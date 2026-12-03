@@ -275,7 +275,7 @@ export class BecomeProComponent implements OnInit {
   }
 
   switchToProSignup(): void {
-    this.auth.logout('/register');
+    this.auth.logout('/register', { role: 'PROFESSIONAL' });
     this.toast.info('Session fermée. Vous pouvez créer votre compte prestataire.');
   }
 }

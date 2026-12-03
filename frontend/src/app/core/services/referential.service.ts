@@ -51,4 +51,10 @@ export class ReferentialService {
     }
     return this.eventTypes$;
   }
+
+  invalidateCache(): void {
+    this.cities$ = undefined;
+    this.categories$ = undefined;
+    this.eventTypes$ = undefined;
+  }
 }

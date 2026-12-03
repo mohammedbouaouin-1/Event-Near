@@ -11,6 +11,8 @@ import {
   GlobalStats
 } from '../../core/services/admin.service';
 import { ToastService } from '../../core/services/toast.service';
+import { ReferentialService } from '../../core/services/referential.service';
+import { extractApiError } from '../../core/utils/api-error.util';
 import { User, UserRole } from '../../core/models/auth.models';
 import { ModerationStatus, ReviewItem, VerificationStatus } from '../../core/models/professional.models';
 import { KpiCardComponent } from '../../shared/components/kpi-card.component';
@@ -979,6 +981,7 @@ type UserRoleFilter = 'ALL' | UserRole;
 })
 export class AdminWorkspaceComponent implements OnInit {
   private readonly adminService = inject(AdminService);
+  private readonly referentialService = inject(ReferentialService);
   private readonly toast = inject(ToastService);
 
   protected readonly activeTab = signal<AdminTab>('overview');
@@ -1154,7 +1157,8 @@ export class AdminWorkspaceComponent implements OnInit {
       next: () => {
         this.toast.success(status === 'PUBLISHED' ? 'Avis publié.' : 'Avis masqué.');
         this.loadAll();
-      }
+      },
+      error: (err) => this.toast.error(extractApiError(err, 'Modération impossible pour le moment.'))
     });
   }
 
@@ -1164,7 +1168,7 @@ export class AdminWorkspaceComponent implements OnInit {
         this.toast.info('Statut du compte mis à jour.');
         this.loadAll();
       },
-      error: (err) => this.toast.error(err?.error?.message ?? 'Action impossible pour le moment.')
+      error: (err) => this.toast.error(extractApiError(err, 'Action impossible pour le moment.'))
     });
   }
 
@@ -1173,14 +1177,22 @@ export class AdminWorkspaceComponent implements OnInit {
     this.adminService.createCity(this.newCityName).subscribe({
       next: () => {
         this.newCityName = '';
+        this.referentialService.invalidateCache();
         this.toast.success('Ville ajoutée.');
         this.loadAll();
-      }
+      },
+      error: (err) => this.toast.error(extractApiError(err, "Impossible d'ajouter cette ville."))
     });
   }
 
   toggleCity(id: number): void {
-    this.adminService.toggleCity(id).subscribe({ next: () => this.loadAll() });
+    this.adminService.toggleCity(id).subscribe({
+      next: () => {
+        this.referentialService.invalidateCache();
+        this.loadAll();
+      },
+      error: (err) => this.toast.error(extractApiError(err, 'Mise à jour de la ville impossible.'))
+    });
   }
 
   addCategory(): void {
@@ -1188,14 +1200,22 @@ export class AdminWorkspaceComponent implements OnInit {
     this.adminService.createCategory(this.newCategoryName).subscribe({
       next: () => {
         this.newCategoryName = '';
+        this.referentialService.invalidateCache();
         this.toast.success('Catégorie ajoutée.');
         this.loadAll();
-      }
+      },
+      error: (err) => this.toast.error(extractApiError(err, "Impossible d'ajouter cette catégorie."))
     });
   }
 
   toggleCategory(id: number): void {
-    this.adminService.toggleCategory(id).subscribe({ next: () => this.loadAll() });
+    this.adminService.toggleCategory(id).subscribe({
+      next: () => {
+        this.referentialService.invalidateCache();
+        this.loadAll();
+      },
+      error: (err) => this.toast.error(extractApiError(err, 'Mise à jour de la catégorie impossible.'))
+    });
   }
 
   addEventType(): void {
@@ -1203,14 +1223,22 @@ export class AdminWorkspaceComponent implements OnInit {
     this.adminService.createEventType(this.newEventTypeName).subscribe({
       next: () => {
         this.newEventTypeName = '';
+        this.referentialService.invalidateCache();
         this.toast.success("Type d'événement ajouté.");
         this.loadAll();
-      }
+      },
+      error: (err) => this.toast.error(extractApiError(err, "Impossible d'ajouter ce type d'événement."))
     });
   }
 
   toggleEventType(id: number): void {
-    this.adminService.toggleEventType(id).subscribe({ next: () => this.loadAll() });
+    this.adminService.toggleEventType(id).subscribe({
+      next: () => {
+        this.referentialService.invalidateCache();
+        this.loadAll();
+      },
+      error: (err) => this.toast.error(extractApiError(err, "Mise à jour du type d'événement impossible."))
+    });
   }
 
   formatVerificationStatus(status: VerificationStatus): string {

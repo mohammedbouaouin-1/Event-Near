@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
 import { timeGreeting } from '../../core/utils/greeting';
+import { extractApiError } from '../../core/utils/api-error.util';
 import { ReferentialService } from '../../core/services/referential.service';
 import { EventService } from '../../core/services/event.service';
 import { FavoriteService } from '../../core/services/favorite.service';
@@ -33,7 +34,7 @@ type OrgTab = 'events' | 'create' | 'favorites';
             Mes événements
             <span class="tab-count">{{ events().length }}</span>
           </button>
-          <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'create'" [attr.aria-selected]="activeTab() === 'create'" (click)="startCreate()">
+          <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'create'" [attr.aria-selected]="activeTab() === 'create'" (click)="openCreateTab()">
             {{ editingEventId() ? 'Modifier' : '+ Nouvel événement' }}
           </button>
           <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'favorites'" [attr.aria-selected]="activeTab() === 'favorites'" (click)="activeTab.set('favorites')">
@@ -44,7 +45,13 @@ type OrgTab = 'events' | 'create' | 'favorites';
       </header>
 
       @if (activeTab() === 'events') {
-        @if (events().length === 0) {
+        @if (loadingEvents()) {
+          <div class="card spotlight-event" aria-busy="true">
+            <div class="skeleton" style="height: 20px; width: 32%; margin-bottom: 0.75rem"></div>
+            <div class="skeleton" style="height: 28px; width: 55%; margin-bottom: 0.75rem"></div>
+            <div class="skeleton" style="height: 16px; width: 70%"></div>
+          </div>
+        } @else if (events().length === 0) {
           <app-empty-state
             title="Aucun événement planifié"
             description="Créez votre premier événement pour organiser vos prestations, comparer les devis et suivre votre budget."
@@ -187,7 +194,7 @@ type OrgTab = 'events' | 'create' | 'favorites';
               </div>
               <div class="form-group">
                 <label for="ev-date">Date de l'événement *</label>
-                <input id="ev-date" type="date" formControlName="eventDate" class="form-control" />
+                <input id="ev-date" type="date" [min]="today" formControlName="eventDate" class="form-control" />
               </div>
             }
 
@@ -410,12 +417,17 @@ export class OrganizerWorkspaceComponent implements OnInit {
   protected readonly editingEventId = signal<number | null>(null);
   protected readonly confirmDeleteId = signal<number | null>(null);
   protected readonly submitting = signal(false);
+  protected readonly loadingEvents = signal(true);
+  protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   protected readonly greeting = timeGreeting();
 
   protected readonly featuredEvent = computed<EventItem | null>(() => {
     const all = this.events();
     if (all.length === 0) return null;
-    return all.find((e) => e.status === 'PLANNING' || e.status === 'CONFIRMED') ?? all[0];
+    const upcoming = all.find(
+      (e) => (e.status === 'PLANNING' || e.status === 'CONFIRMED') && this.daysUntil(e.eventDate) >= 0
+    );
+    return upcoming ?? all.find((e) => e.status === 'PLANNING' || e.status === 'CONFIRMED') ?? all[0];
   });
 
   protected readonly otherEvents = computed<EventItem[]>(() => {
@@ -530,6 +542,13 @@ export class OrganizerWorkspaceComponent implements OnInit {
     return labels[status] ?? status;
   }
 
+  openCreateTab(): void {
+    if (this.activeTab() === 'create' && this.editingEventId()) {
+      return;
+    }
+    this.startCreate();
+  }
+
   startCreate(): void {
     this.editingEventId.set(null);
     this.step.set(1);
@@ -565,7 +584,24 @@ export class OrganizerWorkspaceComponent implements OnInit {
     if (this.step() === 1) {
       const c = this.eventForm.controls;
       if (c.title.invalid || c.eventTypeId.invalid || c.cityId.invalid || c.eventDate.invalid) {
+        c.title.markAsTouched();
+        c.eventTypeId.markAsTouched();
+        c.cityId.markAsTouched();
+        c.eventDate.markAsTouched();
         this.toast.error('Veuillez renseigner le nom, le type, la ville et la date.');
+        return;
+      }
+      if (c.eventDate.value < this.today) {
+        this.toast.error("La date de l'événement ne peut pas être dans le passé.");
+        return;
+      }
+    }
+    if (this.step() === 2) {
+      const c = this.eventForm.controls;
+      if (c.guestCount.invalid || c.totalBudget.invalid) {
+        c.guestCount.markAsTouched();
+        c.totalBudget.markAsTouched();
+        this.toast.error("Indiquez un nombre d'invités (>= 1) et un budget valide.");
         return;
       }
     }
@@ -607,7 +643,7 @@ export class OrganizerWorkspaceComponent implements OnInit {
       },
       error: (err) => {
         this.submitting.set(false);
-        this.toast.error(err?.error?.message ?? "Impossible d'enregistrer cet événement.");
+        this.toast.error(extractApiError(err, "Impossible d'enregistrer cet événement."));
       }
     });
   }
@@ -619,7 +655,7 @@ export class OrganizerWorkspaceComponent implements OnInit {
         this.loadEvents();
         this.toast.info('Événement supprimé.');
       },
-      error: (err) => this.toast.error(err?.error?.message ?? 'Suppression impossible.')
+      error: (err) => this.toast.error(extractApiError(err, 'Suppression impossible.'))
     });
   }
 
@@ -628,12 +664,23 @@ export class OrganizerWorkspaceComponent implements OnInit {
       next: () => {
         this.loadFavorites();
         this.toast.info('Retiré des favoris.');
-      }
+      },
+      error: () => this.toast.error('Impossible de retirer ce favori pour le moment.')
     });
   }
 
   private loadEvents(): void {
-    this.eventService.listMyEvents().subscribe({ next: (d) => this.events.set(d), error: () => {} });
+    this.loadingEvents.set(true);
+    this.eventService.listMyEvents().subscribe({
+      next: (d) => {
+        this.events.set(d);
+        this.loadingEvents.set(false);
+      },
+      error: () => {
+        this.loadingEvents.set(false);
+        this.toast.error('Impossible de charger vos événements.');
+      }
+    });
   }
 
   private loadFavorites(): void {

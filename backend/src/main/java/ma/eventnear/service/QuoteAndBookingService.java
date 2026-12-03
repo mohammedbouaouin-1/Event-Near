@@ -9,6 +9,7 @@ import ma.eventnear.dto.quote.ProposalResponse;
 import ma.eventnear.dto.quote.QuoteRequestCreate;
 import ma.eventnear.dto.quote.QuoteRequestResponse;
 import ma.eventnear.exception.ApiException;
+import ma.eventnear.exception.ProposalExpiredException;
 import ma.eventnear.repository.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -50,17 +51,30 @@ public class QuoteAndBookingService {
         }
 
         ProfessionalProfile pro = profileRepository.findById(request.professionalId())
+                .filter(p -> Boolean.TRUE.equals(p.getUser().getActive())
+                        && p.getVerificationStatus() != VerificationStatus.REJECTED)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Prestataire introuvable"));
 
-        if (quoteRequestRepository.existsByEventServiceIdAndProfessionalIdAndStatusIn(
-                eventService.getId(), pro.getId(), List.of(QuoteRequestStatus.SENT, QuoteRequestStatus.QUOTED))) {
-            throw new ApiException(HttpStatus.CONFLICT, "Une demande est déjà en cours auprès de ce prestataire pour ce besoin");
+        boolean hasActiveQuoteRequest = quoteRequestRepository.existsByEventServiceIdAndProfessionalIdAndStatusIn(
+                eventService.getId(), pro.getId(), List.of(QuoteRequestStatus.SENT));
+        boolean hasPendingProposal = proposalRepository.findByQuoteRequestEventServiceIdAndStatus(
+                eventService.getId(), ProposalStatus.PENDING).stream()
+                .anyMatch(p -> p.getProfessional().getId().equals(pro.getId()));
+        boolean hasActiveBooking = bookingRepository.findByEventServiceId(eventService.getId()).stream()
+                .anyMatch(b -> b.getProfessional().getId().equals(pro.getId())
+                        && b.getStatus() != BookingStatus.CANCELLED);
+        if (hasActiveQuoteRequest || hasPendingProposal || hasActiveBooking) {
+            throw new ApiException(HttpStatus.CONFLICT, "Une demande ou proposition est déjà en cours auprès de ce prestataire pour ce besoin");
         }
 
         ServiceOffering serviceOffering = null;
         if (request.serviceId() != null) {
             serviceOffering = serviceOfferingRepository.findByIdAndProfessionalId(request.serviceId(), pro.getId())
+                    .filter(s -> Boolean.TRUE.equals(s.getActive()))
                     .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Prestation introuvable chez ce prestataire"));
+            if (!serviceOffering.getCategory().getId().equals(eventService.getCategory().getId())) {
+                throw new ApiException(HttpStatus.BAD_REQUEST, "La prestation choisie ne correspond pas à la catégorie du besoin sélectionné");
+            }
         }
 
         QuoteRequest qr = quoteRequestRepository.save(QuoteRequest.builder()
@@ -188,7 +202,7 @@ public class QuoteAndBookingService {
         return ProposalResponse.from(proposal);
     }
 
-    @Transactional
+    @Transactional(noRollbackFor = ProposalExpiredException.class)
     public BookingResponse acceptProposal(String organizerEmail, Long proposalId) {
         User organizer = requireUser(organizerEmail);
         Proposal proposal = proposalRepository.findByIdAndQuoteRequestOrganizerId(proposalId, organizer.getId())
@@ -202,7 +216,7 @@ public class QuoteAndBookingService {
             proposal.setStatus(ProposalStatus.EXPIRED);
             proposalRepository.save(proposal);
             refreshEventServiceStatus(proposal.getQuoteRequest().getEventService());
-            throw new ApiException(HttpStatus.BAD_REQUEST, "Cette proposition a expiré");
+            throw new ProposalExpiredException("Cette proposition a expiré");
         }
 
         EventService eventService = proposal.getQuoteRequest().getEventService();
@@ -465,7 +479,7 @@ public class QuoteAndBookingService {
             } else {
                 List<QuoteRequest> requests = quoteRequestRepository.findByEventServiceId(es.getId());
                 boolean hasOpenRequest = requests.stream()
-                        .anyMatch(r -> r.getStatus() == QuoteRequestStatus.SENT || r.getStatus() == QuoteRequestStatus.QUOTED);
+                        .anyMatch(r -> r.getStatus() == QuoteRequestStatus.SENT);
                 es.setStatus(hasOpenRequest ? EventServiceStatus.QUOTE_REQUESTED : EventServiceStatus.TO_SEARCH);
             }
         }

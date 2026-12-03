@@ -48,7 +48,8 @@ public class ProfessionalSearchService {
 
         List<ProfessionalCardResponse> results = new ArrayList<>();
         for (ProfessionalProfile profile : profileRepository.findAll()) {
-            if (!Boolean.TRUE.equals(profile.getUser().getActive())) {
+            if (!Boolean.TRUE.equals(profile.getUser().getActive())
+                    || profile.getVerificationStatus() == VerificationStatus.REJECTED) {
                 continue;
             }
             if (cityId != null && !coversCity(profile, cityId)) {
@@ -76,14 +77,17 @@ public class ProfessionalSearchService {
             }
 
             if (maxBudget != null) {
-                boolean fitsBudget = matchingServices.stream()
-                        .anyMatch(s -> s.getMinPrice() != null && s.getMinPrice().compareTo(maxBudget) <= 0);
+                BigDecimal toleranceLimit = maxBudget.multiply(BigDecimal.valueOf(1.20));
+                boolean fitsBudget = matchingServices.stream().anyMatch(s ->
+                        s.getPriceType() == PriceType.ON_QUOTE
+                                || (s.getMinPrice() != null && s.getMinPrice().compareTo(toleranceLimit) <= 0)
+                );
                 if (!fitsBudget) {
                     continue;
                 }
             }
 
-            if (normalizedQuery != null && !matchesKeyword(profile, activeServices, normalizedQuery)) {
+            if (normalizedQuery != null && !matchesKeyword(profile, matchingServices, normalizedQuery)) {
                 continue;
             }
 
@@ -97,7 +101,8 @@ public class ProfessionalSearchService {
 
     public ProfessionalDetailResponse getPublicDetail(Long professionalId) {
         ProfessionalProfile profile = profileRepository.findById(professionalId)
-                .filter(p -> Boolean.TRUE.equals(p.getUser().getActive()))
+                .filter(p -> Boolean.TRUE.equals(p.getUser().getActive())
+                        && p.getVerificationStatus() != VerificationStatus.REJECTED)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Professionnel introuvable"));
 
         List<ServiceOfferingResponse> activeServices = serviceRepository
@@ -111,7 +116,7 @@ public class ProfessionalSearchService {
                         profile.getId(),
                         LocalDate.now()
                 ).stream()
-                .map(AvailabilityResponse::from)
+                .map(AvailabilityResponse::publicFrom)
                 .toList();
 
         List<ReviewResponse> reviews = reviewService.listPublishedForProfessional(profile.getId());
@@ -273,7 +278,7 @@ public class ProfessionalSearchService {
     }
 
     private void sortResults(List<ProfessionalCardResponse> results, String sortBy) {
-        if ("price_asc".equalsIgnoreCase(sortBy)) {
+        if ("price_asc".equalsIgnoreCase(sortBy) || "price".equalsIgnoreCase(sortBy)) {
             results.sort(Comparator.comparing(
                     ProfessionalCardResponse::startingPrice,
                     Comparator.nullsLast(Comparator.naturalOrder())

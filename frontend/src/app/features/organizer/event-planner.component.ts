@@ -1,9 +1,11 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { PlannerService } from '../../core/services/planner.service';
 import { ToastService } from '../../core/services/toast.service';
+import { extractApiError } from '../../core/utils/api-error.util';
 import { BookingStatus, EventPlannerData, ProposalStatus, QuoteRequestStatus } from '../../core/models/planner.models';
 import { EventServiceStatus } from '../../core/models/event.models';
 
@@ -33,13 +35,18 @@ import { EventServiceStatus } from '../../core/models/event.models';
             </p>
           </div>
 
-          <a
-            [routerLink]="['/explore']"
-            [queryParams]="{ cityId: d.event.cityId, eventDate: d.event.eventDate }"
-            class="btn btn-accent btn-sm"
-          >
-            Chercher des prestataires
-          </a>
+          <div class="head-actions no-print">
+            <button type="button" class="btn btn-outline btn-sm" (click)="printRoadmap()">
+              Imprimer la feuille de route
+            </button>
+            <a
+              [routerLink]="['/explore']"
+              [queryParams]="{ cityId: d.event.cityId, eventDate: d.event.eventDate }"
+              class="btn btn-accent btn-sm"
+            >
+              Chercher des prestataires
+            </a>
+          </div>
         </header>
 
         <section class="planner-section">
@@ -58,7 +65,7 @@ import { EventServiceStatus } from '../../core/models/event.models';
           </div>
 
           <div class="stacked-bar" role="img" [attr.aria-label]="budgetHumanSentence()">
-            <div class="bar-confirmed" [style.width.%]="confirmedPercent()"></div>
+            <div class="bar-confirmed" [class.over]="d.budget.overBudget" [style.width.%]="confirmedPercent()"></div>
             <div class="bar-pending" [style.width.%]="pendingPercent()"></div>
           </div>
 
@@ -80,6 +87,11 @@ import { EventServiceStatus } from '../../core/models/event.models';
               <dd [class.danger-text]="d.budget.overBudget">{{ d.budget.remainingBudget | number:'1.0-0' }} DH</dd>
             </div>
           </dl>
+          @if (d.budget.estimatedPendingProposalsMin > 0) {
+            <p class="budget-note">
+              Devis reçus en cours de réflexion (estimation basse) : <strong>{{ d.budget.estimatedPendingProposalsMin | number:'1.0-0' }} DH</strong>
+            </p>
+          }
         </section>
 
         <section class="planner-section">
@@ -134,11 +146,15 @@ import { EventServiceStatus } from '../../core/models/event.models';
                     <p class="prop-copy"><strong>Conditions :</strong> {{ p.conditions }}</p>
                   }
 
-                  @if (p.status === 'PENDING') {
-                    <div class="row-actions">
-                      <button type="button" class="btn btn-accent btn-sm" (click)="acceptProposal(p.id)">Accepter le devis</button>
-                      <button type="button" class="btn btn-outline btn-sm" (click)="rejectProposal(p.id)">Refuser</button>
+                  @if (p.status === 'PENDING' && !isProposalExpired(p.validUntil)) {
+                    <div class="row-actions no-print">
+                      <button type="button" class="btn btn-accent btn-sm" [disabled]="busyId() === p.id" (click)="acceptProposal(p.id)">
+                        {{ busyId() === p.id ? 'Traitement...' : 'Accepter le devis' }}
+                      </button>
+                      <button type="button" class="btn btn-outline btn-sm" [disabled]="busyId() === p.id" (click)="rejectProposal(p.id)">Refuser</button>
                     </div>
+                  } @else if (p.status === 'PENDING' && isProposalExpired(p.validUntil)) {
+                    <span class="badge badge-danger" style="margin-top: 0.65rem">Proposition expirée</span>
                   }
                 </article>
               }
@@ -211,21 +227,29 @@ import { EventServiceStatus } from '../../core/models/event.models';
                   <p class="price-line">{{ b.agreedPrice | number:'1.0-0' }} DH · Date {{ b.eventDate | date:'dd/MM/yyyy' }}</p>
                 </div>
 
-                <div class="row-actions">
+                <div class="row-actions no-print">
                   @if (b.status === 'CONFIRMED') {
-                    <button type="button" class="btn btn-primary btn-sm" (click)="completeBooking(b.id)">Marquer terminée</button>
+                    <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                      [disabled]="!canCompleteBooking(b.eventDate) || busyId() === b.id"
+                      [title]="canCompleteBooking(b.eventDate) ? 'Marquer cette prestation terminée' : 'Disponible à partir du ' + (b.eventDate | date:'dd/MM/yyyy')"
+                      (click)="completeBooking(b.id)"
+                    >
+                      {{ canCompleteBooking(b.eventDate) ? 'Marquer terminée' : 'Terminable dès le ' + (b.eventDate | date:'dd/MM') }}
+                    </button>
                   }
                   @if (b.status === 'COMPLETED' && !b.reviewed) {
-                    <button type="button" class="btn btn-accent btn-sm" (click)="reviewingBookingId.set(b.id)">Laisser un avis</button>
+                    <button type="button" class="btn btn-accent btn-sm" (click)="openReviewPanel(b.id)">Laisser un avis</button>
                   }
                   @if (b.status === 'PENDING_CONFIRMATION' || b.status === 'CONFIRMED') {
-                    <button type="button" class="btn btn-outline btn-sm" (click)="cancellingBookingId.set(b.id)">Annuler</button>
+                    <button type="button" class="btn btn-outline btn-sm" (click)="openCancelPanel(b.id)">Annuler</button>
                   }
                 </div>
               </div>
 
               @if (reviewingBookingId() === b.id) {
-                <div class="inline-panel">
+                <div class="inline-panel no-print">
                   <div class="star-picker" role="radiogroup" aria-label="Note sur 5">
                     @for (n of [1, 2, 3, 4, 5]; track n) {
                       <button
@@ -246,15 +270,15 @@ import { EventServiceStatus } from '../../core/models/event.models';
                     }
                     <span class="star-val">{{ reviewRating }}/5</span>
                   </div>
-                  <input type="text" class="form-control" [(ngModel)]="reviewComment" placeholder="Votre retour sur la prestation..." />
+                  <input type="text" class="form-control" [(ngModel)]="reviewComment" placeholder="Votre retour sur la prestation..." aria-label="Commentaire sur la prestation" />
                   <button type="button" class="btn btn-accent btn-sm" (click)="submitReview(b.id)">Publier</button>
                   <button type="button" class="btn btn-outline btn-sm" (click)="reviewingBookingId.set(null)">Fermer</button>
                 </div>
               }
 
               @if (cancellingBookingId() === b.id) {
-                <div class="inline-panel">
-                  <input type="text" class="form-control" [(ngModel)]="cancelReason" placeholder="Motif de l'annulation..." />
+                <div class="inline-panel no-print">
+                  <input type="text" class="form-control" [(ngModel)]="cancelReason" placeholder="Motif de l'annulation..." aria-label="Motif de l'annulation" />
                   <button type="button" class="btn btn-primary btn-sm" (click)="confirmCancel(b.id)">Confirmer</button>
                   <button type="button" class="btn btn-outline btn-sm" (click)="cancellingBookingId.set(null)">Fermer</button>
                 </div>
@@ -279,6 +303,17 @@ import { EventServiceStatus } from '../../core/models/event.models';
             <p class="muted">Aucune réservation confirmée pour cet événement.</p>
           }
         </section>
+      </div>
+    } @else {
+      <div class="container planner-wrap">
+        <div class="card error-box" role="alert">
+          <h2>Impossible d'afficher cet événement</h2>
+          <p class="muted">La feuille de route n'a pas pu être chargée ou cet événement n'est plus accessible.</p>
+          <div class="row-actions" style="margin-top: 1rem">
+            <button type="button" class="btn btn-accent btn-sm" (click)="loadPlanner()">Réessayer</button>
+            <a routerLink="/organizer" class="btn btn-outline btn-sm">Retour à mes événements</a>
+          </div>
+        </div>
       </div>
     }
   `,
@@ -309,7 +344,18 @@ import { EventServiceStatus } from '../../core/models/event.models';
       overflow: hidden; display: flex; margin-bottom: 1.2rem;
     }
     .bar-confirmed { background: var(--teal); height: 100%; transition: width 0.3s ease; }
+    .bar-confirmed.over { background: var(--danger); }
     .bar-pending { background: var(--sand); height: 100%; transition: width 0.3s ease; }
+    .head-actions { display: flex; align-items: center; gap: 0.55rem; flex-wrap: wrap; }
+    .budget-note { margin: 0.9rem 0 0; font-size: 0.85rem; color: var(--muted); }
+    .budget-note strong { color: var(--heading); font-variant-numeric: tabular-nums; }
+    .error-box { padding: 1.75rem; max-width: 560px; margin: 2rem auto; text-align: center; }
+    .error-box .row-actions { justify-content: center; }
+    @media print {
+      .no-print, .back-link { display: none !important; }
+      .planner-wrap { padding: 0; max-width: none; }
+      .planner-section { break-inside: avoid; }
+    }
 
     .budget-figures {
       margin: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem;
@@ -441,9 +487,42 @@ export class EventPlannerComponent implements OnInit {
     return `Il vous reste ${remaining.length} prestation(s) à finaliser : ${remaining.join(', ')}.`;
   });
 
+  private readonly destroyRef = inject(DestroyRef);
+  protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  protected readonly busyId = signal<number | null>(null);
+
   ngOnInit(): void {
-    this.eventId = Number(this.route.snapshot.paramMap.get('id'));
-    this.loadPlanner();
+    this.route.paramMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((params) => {
+        this.eventId = Number(params.get('id'));
+        this.loading.set(true);
+        this.loadPlanner();
+      });
+  }
+
+  printRoadmap(): void {
+    if (typeof window !== 'undefined') {
+      window.print();
+    }
+  }
+
+  isProposalExpired(validUntil: string): boolean {
+    return !!validUntil && validUntil < this.today;
+  }
+
+  canCompleteBooking(eventDate: string): boolean {
+    return !eventDate || eventDate <= this.today;
+  }
+
+  openReviewPanel(bookingId: number): void {
+    this.cancellingBookingId.set(null);
+    this.reviewingBookingId.set(bookingId);
+  }
+
+  openCancelPanel(bookingId: number): void {
+    this.reviewingBookingId.set(null);
+    this.cancellingBookingId.set(bookingId);
   }
 
   isLowestForCategory(proposalId: number, categoryName: string): boolean {
@@ -469,22 +548,32 @@ export class EventPlannerComponent implements OnInit {
   }
 
   acceptProposal(proposalId: number): void {
+    this.busyId.set(proposalId);
     this.plannerService.acceptProposal(proposalId).subscribe({
       next: () => {
+        this.busyId.set(null);
         this.toast.success('Proposition acceptée. En attente de confirmation du prestataire.');
         this.loadPlanner();
       },
-      error: (err) => this.toast.error(err?.error?.message ?? "Oups, cette action n'a pas pu aboutir. Réessayez dans un instant.")
+      error: (err) => {
+        this.busyId.set(null);
+        this.toast.error(extractApiError(err, "Oups, cette action n'a pas pu aboutir. Réessayez dans un instant."));
+      }
     });
   }
 
   rejectProposal(proposalId: number): void {
+    this.busyId.set(proposalId);
     this.plannerService.rejectProposal(proposalId).subscribe({
       next: () => {
+        this.busyId.set(null);
         this.toast.info('Proposition refusée.');
         this.loadPlanner();
       },
-      error: (err) => this.toast.error(err?.error?.message ?? "Oups, cette action n'a pas pu aboutir. Réessayez dans un instant.")
+      error: (err) => {
+        this.busyId.set(null);
+        this.toast.error(extractApiError(err, "Oups, cette action n'a pas pu aboutir. Réessayez dans un instant."));
+      }
     });
   }
 

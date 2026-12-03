@@ -43,17 +43,50 @@ public class FileStorageService {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Format non supporté. Formats acceptés : JPEG, PNG, WEBP");
         }
 
+        byte[] content;
+        try {
+            content = file.getBytes();
+        } catch (IOException ex) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Impossible de lire le fichier image");
+        }
+
+        if (!matchesMagicBytes(content, extension)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Le contenu du fichier ne correspond pas à une image JPEG, PNG ou WEBP valide");
+        }
+
         String fileName = UUID.randomUUID() + extension;
         Path targetDir = uploadRoot.resolve("services");
         Path targetFile = targetDir.resolve(fileName).normalize();
 
         try {
             Files.createDirectories(targetDir);
-            Files.copy(file.getInputStream(), targetFile, StandardCopyOption.REPLACE_EXISTING);
+            Files.write(targetFile, content);
             return new StoredFile("/uploads/services/" + fileName, "services/" + fileName);
         } catch (IOException ex) {
             throw new ApiException(HttpStatus.INTERNAL_SERVER_ERROR, "Impossible d'enregistrer l'image");
         }
+    }
+
+    private boolean matchesMagicBytes(byte[] bytes, String extension) {
+        if (bytes == null || bytes.length < 12) {
+            return false;
+        }
+        return switch (extension) {
+            case ".jpg" -> (bytes[0] & 0xFF) == 0xFF
+                    && (bytes[1] & 0xFF) == 0xD8
+                    && (bytes[2] & 0xFF) == 0xFF;
+            case ".png" -> (bytes[0] & 0xFF) == 0x89
+                    && bytes[1] == 0x50
+                    && bytes[2] == 0x4E
+                    && bytes[3] == 0x47
+                    && bytes[4] == 0x0D
+                    && bytes[5] == 0x0A
+                    && bytes[6] == 0x1A
+                    && bytes[7] == 0x0A;
+            case ".webp" -> bytes[0] == 'R' && bytes[1] == 'I' && bytes[2] == 'F' && bytes[3] == 'F'
+                    && bytes[8] == 'W' && bytes[9] == 'E' && bytes[10] == 'B' && bytes[11] == 'P';
+            default -> false;
+        };
     }
 
     public void deleteIfExists(String storageKey) {

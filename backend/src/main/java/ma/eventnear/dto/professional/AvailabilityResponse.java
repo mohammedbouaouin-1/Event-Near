@@ -19,4 +19,13 @@ public record AvailabilityResponse(
                 availability.getNote()
         );
     }
+
+    public static AvailabilityResponse publicFrom(Availability availability) {
+        return new AvailabilityResponse(
+                availability.getId(),
+                availability.getUnavailableDate(),
+                availability.getStatus(),
+                null
+        );
+    }
 }

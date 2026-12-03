@@ -2,6 +2,7 @@
   color-scheme: light;
   --navy: #0f2540;
   --navy-light: #1a3a60;
+  --navy-soft: rgba(15, 37, 64, 0.08);
   --heading: #0f2540;
   --teal: #0f766e;
   --teal-dark: #115e59;
@@ -19,7 +20,7 @@
   --surface-soft: #f4f2ed;
   --nav-bg: rgba(255, 255, 255, 0.92);
   --text: #1f2937;
-  --muted: #64748b;
+  --muted: #526071;
   --border: #e6e2da;
   --input-border: #d5cfc4;
   --badge-bg: #f0ede7;
@@ -50,6 +51,7 @@
   color-scheme: dark;
   --navy: #1e3a5f;
   --navy-light: #2b5080;
+  --navy-soft: rgba(147, 197, 253, 0.14);
   --heading: #f1f5f9;
   --teal: #14b8a6;
   --teal-dark: #2dd4bf;
@@ -340,6 +342,20 @@ a {
   background: var(--surface);
   border-color: var(--teal);
   box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.16);
+}
+
+.form-control.ng-invalid.ng-touched {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.12);
+}
+
+.badge-navy {
+  background: var(--navy-soft);
+  color: var(--navy);
+}
+
+[data-theme="dark"] .badge-navy {
+  color: #cbd5e1;
 }
 
 .table-wrap {

@@ -113,13 +113,20 @@ public class AuthService {
     @Transactional
     public void requestPasswordReset(ForgotPasswordRequest request) {
         userRepository.findByEmailIgnoreCase(request.email().trim()).ifPresent(user -> {
+            if (!Boolean.TRUE.equals(user.getActive())) {
+                return;
+            }
+            Instant now = Instant.now();
+            resetTokenRepository.findByUserIdAndUsedAtIsNull(user.getId())
+                    .forEach(existing -> existing.setUsedAt(now));
+
             String rawToken = UUID.randomUUID().toString().replace("-", "");
             resetTokenRepository.save(PasswordResetToken.builder()
                     .user(user)
                     .tokenHash(sha256(rawToken))
-                    .expiresAt(Instant.now().plus(30, ChronoUnit.MINUTES))
+                    .expiresAt(now.plus(30, ChronoUnit.MINUTES))
                     .build());
-            log.info("Token de reinitialisation genere pour {} : {}", user.getEmail(), rawToken);
+            log.debug("Token de réinitialisation généré pour {} (expiration 30 min)", user.getEmail());
         });
     }
 
@@ -133,6 +140,9 @@ public class AuthService {
         }
 
         User user = resetToken.getUser();
+        if (!Boolean.TRUE.equals(user.getActive())) {
+            throw new ApiException(HttpStatus.FORBIDDEN, "Compte désactivé");
+        }
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         userRepository.save(user);
 

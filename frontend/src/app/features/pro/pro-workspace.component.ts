@@ -16,7 +16,8 @@ import {
   ServiceOffering,
   VerificationStatus
 } from '../../core/models/professional.models';
-import { BookingItem, BookingStatus, QuoteRequestItem } from '../../core/models/planner.models';
+import { BookingItem, BookingStatus, ProposalItem, ProposalStatus, QuoteRequestItem } from '../../core/models/planner.models';
+import { extractApiError } from '../../core/utils/api-error.util';
 import { KpiCardComponent } from '../../shared/components/kpi-card.component';
 
 type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings' | 'reviews';
@@ -408,7 +409,35 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
                     </div>
                   </form>
                 } @else {
-                  <p class="muted" style="margin-top: 0.75rem">Statut actuel : {{ formatQuoteRequestStatus(qr.status) }}.</p>
+                  @if (proposalForRequest(qr.id); as prop) {
+                    <div class="sent-proposal-box">
+                      <div class="row-title">
+                        <strong>Votre proposition : {{ prop.proposedPrice | number:'1.0-0' }} DH</strong>
+                        <span
+                          class="badge"
+                          [class.badge-teal]="prop.status === 'ACCEPTED'"
+                          [class.badge-amber]="prop.status === 'PENDING'"
+                          [class.badge-danger]="prop.status === 'REJECTED' || prop.status === 'WITHDRAWN' || prop.status === 'EXPIRED'"
+                        >
+                          {{ formatProposalStatus(prop.status) }}
+                        </span>
+                      </div>
+                      <p class="muted">Valide jusqu'au {{ prop.validUntil | date:'dd/MM/yyyy' }}</p>
+                      <p class="sent-prop-detail"><strong>Inclus :</strong> {{ prop.includedServices }}</p>
+                      @if (prop.conditions) {
+                        <p class="sent-prop-detail"><strong>Conditions :</strong> {{ prop.conditions }}</p>
+                      }
+                      @if (prop.status === 'PENDING') {
+                        <div class="btn-row" style="margin-top: 0.75rem">
+                          <button type="button" class="btn btn-outline btn-sm" (click)="withdrawProposal(prop.id)">
+                            Retirer la proposition
+                          </button>
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <p class="muted" style="margin-top: 0.75rem">Statut actuel : {{ formatQuoteRequestStatus(qr.status) }}.</p>
+                  }
                 }
               </div>
             }
@@ -609,6 +638,8 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
     .avail-row { display: flex; justify-content: space-between; align-items: center; padding: 0.75rem 0; border-bottom: 1px solid var(--border); }
     .avail-row:last-child { border-bottom: none; }
     .proposal-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px; padding: 1.1rem; margin: 0.5rem 0 1rem; }
+    .sent-proposal-box { background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.15rem; margin-top: 0.75rem; }
+    .sent-prop-detail { margin: 0.35rem 0 0; font-size: 0.88rem; color: var(--text); }
     .cancel-row { display: flex; gap: 0.5rem; flex-wrap: wrap; padding: 0.5rem 0 1rem; }
     .cancel-row .form-control { max-width: 340px; }
     .rev-score { display: inline-flex; align-items: center; gap: 0.22rem; font-size: 0.84rem; font-weight: 700; color: var(--heading); font-variant-numeric: tabular-nums; }
@@ -633,6 +664,7 @@ export class ProWorkspaceComponent implements OnInit {
   protected readonly availabilities = signal<Availability[]>([]);
   protected readonly reviews = signal<ReviewItem[]>([]);
   protected readonly quoteRequests = signal<QuoteRequestItem[]>([]);
+  protected readonly proposals = signal<ProposalItem[]>([]);
   protected readonly bookings = signal<BookingItem[]>([]);
   protected readonly stats = signal<{
     totalServices: number;
@@ -644,6 +676,7 @@ export class ProWorkspaceComponent implements OnInit {
     reviewCount: number;
   } | null>(null);
   protected readonly selectedAreaCityIds = signal<Set<number>>(new Set());
+  private readonly areaDetailsByCity = new Map<number, { travelFee?: number | null; note?: string | null }>();
   protected readonly editingServiceId = signal<number | null>(null);
   protected readonly replyingRequestId = signal<number | null>(null);
   protected readonly selectedRequestId = signal<number | null>(null);
@@ -716,6 +749,7 @@ export class ProWorkspaceComponent implements OnInit {
   openRequestsTab(): void {
     this.activeTab.set('requests');
     this.refreshQuoteRequests();
+    this.refreshProposals();
   }
 
   openBookingsTab(): void {
@@ -754,8 +788,13 @@ export class ProWorkspaceComponent implements OnInit {
           instagramHandle: data.instagramHandle ?? '',
           websiteUrl: data.websiteUrl ?? ''
         });
+        this.areaDetailsByCity.clear();
+        for (const area of data.areas) {
+          this.areaDetailsByCity.set(area.cityId, { travelFee: area.travelFee ?? null, note: area.note ?? null });
+        }
         this.selectedAreaCityIds.set(new Set(data.areas.map((a) => a.cityId)));
         this.refreshQuoteRequests();
+        this.refreshProposals();
         this.refreshBookings();
         this.refreshStats();
       },
@@ -776,24 +815,40 @@ export class ProWorkspaceComponent implements OnInit {
       return;
     }
     const raw = this.profileForm.getRawValue();
+    const primaryId = Number(raw.primaryCityId);
+    const areas = Array.from(this.selectedAreaCityIds())
+      .filter((cityId) => cityId !== primaryId)
+      .map((cityId) => {
+        const meta = this.areaDetailsByCity.get(cityId);
+        return {
+          cityId,
+          travelFee: meta?.travelFee ?? null,
+          note: meta?.note ?? undefined
+        };
+      });
     this.proService.saveMyProfile({
       businessName: raw.businessName,
-      primaryCityId: Number(raw.primaryCityId),
+      primaryCityId: primaryId,
       description: raw.description,
       address: raw.address,
       instagramHandle: raw.instagramHandle,
       websiteUrl: raw.websiteUrl,
-      areas: Array.from(this.selectedAreaCityIds()).map((cityId) => ({ cityId }))
+      areas
     }).subscribe({
       next: (saved) => {
         this.profile.set(saved);
         this.services.set(saved.services);
         this.availabilities.set(saved.upcomingUnavailableDates);
         this.reviews.set(saved.reviews ?? []);
+        this.areaDetailsByCity.clear();
+        for (const area of saved.areas) {
+          this.areaDetailsByCity.set(area.cityId, { travelFee: area.travelFee ?? null, note: area.note ?? null });
+        }
+        this.selectedAreaCityIds.set(new Set(saved.areas.map((a) => a.cityId)));
         this.refreshStats();
         this.toast.success('Profil professionnel enregistré.');
       },
-      error: (err) => this.toast.error(err?.error?.message ?? 'Erreur lors de la sauvegarde.')
+      error: (err) => this.toast.error(extractApiError(err, 'Erreur lors de la sauvegarde.'))
     });
   }
 
@@ -873,7 +928,8 @@ export class ProWorkspaceComponent implements OnInit {
       next: () => {
         this.refreshServices();
         this.toast.info('Photo supprimée.');
-      }
+      },
+      error: (err) => this.toast.error(extractApiError(err, 'Suppression de la photo impossible.'))
     });
   }
 
@@ -916,10 +972,11 @@ export class ProWorkspaceComponent implements OnInit {
         this.replyingRequestId.set(null);
         this.proposalForm.reset({ proposedPrice: 0, includedServices: '', conditions: '', validUntil: '' });
         this.refreshQuoteRequests();
+        this.refreshProposals();
         this.refreshStats();
         this.toast.success("Proposition transmise à l'organisateur.");
       },
-      error: (err) => this.toast.error(err?.error?.message ?? "Erreur lors de l'envoi du devis.")
+      error: (err) => this.toast.error(extractApiError(err, "Erreur lors de l'envoi du devis."))
     });
   }
 
@@ -1061,6 +1118,37 @@ export class ProWorkspaceComponent implements OnInit {
       },
       error: () => {}
     });
+  }
+
+  proposalForRequest(quoteRequestId: number): ProposalItem | null {
+    return this.proposals().find((p) => p.quoteRequestId === quoteRequestId) ?? null;
+  }
+
+  withdrawProposal(proposalId: number): void {
+    this.plannerService.withdrawProposal(proposalId).subscribe({
+      next: () => {
+        this.toast.info('Proposition retirée.');
+        this.refreshProposals();
+        this.refreshQuoteRequests();
+        this.refreshStats();
+      },
+      error: (err) => this.toast.error(extractApiError(err, 'Impossible de retirer cette proposition.'))
+    });
+  }
+
+  formatProposalStatus(status: ProposalStatus): string {
+    const labels: Record<ProposalStatus, string> = {
+      PENDING: 'En attente',
+      ACCEPTED: 'Acceptée',
+      REJECTED: 'Refusée',
+      WITHDRAWN: 'Retirée',
+      EXPIRED: 'Expirée'
+    };
+    return labels[status] ?? status;
+  }
+
+  private refreshProposals(): void {
+    this.plannerService.listProProposals().subscribe({ next: (list) => this.proposals.set(list), error: () => {} });
   }
 
   private refreshBookings(): void {

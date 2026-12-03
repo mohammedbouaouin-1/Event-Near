@@ -47,16 +47,23 @@ public class JwtService {
     }
 
     public boolean isTokenValid(String token, UserDetails userDetails) {
-        String username = extractUsername(token);
-        Date expiration = parseClaims(token).getExpiration();
-        return username.equalsIgnoreCase(userDetails.getUsername()) && expiration.after(new Date());
+        return isTokenValid(parseClaims(token), userDetails);
+    }
+
+    public boolean isTokenValid(Claims claims, UserDetails userDetails) {
+        String username = claims.getSubject();
+        Date expiration = claims.getExpiration();
+        return username != null
+                && username.equalsIgnoreCase(userDetails.getUsername())
+                && expiration != null
+                && expiration.after(new Date());
     }
 
     public long getExpirationMs() {
         return expirationMs;
     }
 
-    private Claims parseClaims(String token) {
+    public Claims parseClaims(String token) {
         return Jwts.parser()
                 .verifyWith(signingKey)
                 .build()

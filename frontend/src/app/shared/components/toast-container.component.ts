@@ -8,7 +8,7 @@ import { IconComponent } from './icon.component';
   template: `
     <div class="toast-stack" role="region" aria-label="Notifications" aria-live="polite">
       @for (toast of toastService.toasts(); track toast.id) {
-        <div class="toast" [class]="'toast ' + toast.type" role="status">
+        <div class="toast" [class]="'toast ' + toast.type" [attr.role]="toast.type === 'error' ? 'alert' : 'status'">
           <span class="toast-icon" aria-hidden="true">
             @if (toast.type === 'success') {
               <app-icon name="check-circle" [size]="18" />
@@ -27,7 +27,7 @@ import { IconComponent } from './icon.component';
           >
             <app-icon name="x" [size]="15" />
           </button>
-          <span class="toast-bar" aria-hidden="true"></span>
+          <span class="toast-bar" [style.animation-duration.ms]="toast.durationMs" aria-hidden="true"></span>
         </div>
       }
     </div>

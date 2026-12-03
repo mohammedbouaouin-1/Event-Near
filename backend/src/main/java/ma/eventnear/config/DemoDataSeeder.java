@@ -632,8 +632,14 @@ public class DemoDataSeeder implements CommandLineRunner {
             }
             List<ServiceOffering> services = serviceRepository.findByProfessionalIdOrderByCreatedAtDesc(profile.getId());
             if (services.isEmpty()) return;
-            ServiceOffering primaryService = services.get(services.size() - 1);
-            BigDecimal basePrice = primaryService.getMinPrice() != null ? primaryService.getMinPrice() : new BigDecimal("5000");
+            ServiceOffering primaryService = services.stream()
+                    .min(java.util.Comparator.comparing(ServiceOffering::getId))
+                    .orElse(services.get(0));
+            int demoGuests = 180;
+            BigDecimal unitPrice = primaryService.getMinPrice() != null ? primaryService.getMinPrice() : new BigDecimal("5000");
+            BigDecimal basePrice = primaryService.getPriceType() == PriceType.PER_GUEST
+                    ? unitPrice.multiply(BigDecimal.valueOf(demoGuests))
+                    : unitPrice;
 
             for (DemoReview item : demoReviews) {
                 LocalDate pastDate = LocalDate.now().minusDays(item.daysAgo());
