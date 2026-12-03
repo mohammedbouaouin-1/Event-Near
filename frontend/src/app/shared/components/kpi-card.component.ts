@@ -12,7 +12,9 @@ import { Component, input } from '@angular/core';
     </div>
   `,
   styles: [`
+    :host { display: block; height: 100%; }
     .kpi-box {
+      height: 100%;
       padding: 1.15rem 1.25rem;
       border-radius: var(--radius);
       border-left: 3px solid var(--teal);
@@ -23,6 +25,9 @@ import { Component, input } from '@angular/core';
     .kpi-box[data-tone="amber"] { border-left-color: var(--sand); }
     .kpi-box[data-tone="navy"] { border-left-color: var(--navy); }
     .kpi-box[data-tone="danger"] { border-left-color: var(--danger); }
+    :host-context([data-theme="dark"]) .kpi-box[data-tone="navy"] {
+      border-left-color: #93c5fd;
+    }
     .kpi-label {
       font-size: var(--fs-xs);
       font-weight: 600;

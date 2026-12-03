@@ -18,7 +18,8 @@ export type IconName =
   | 'clock'
   | 'sparkles'
   | 'shield'
-  | 'users';
+  | 'users'
+  | 'refresh';
 
 @Component({
   selector: 'app-icon',
@@ -53,6 +54,7 @@ export type IconName =
         @case ('sparkles') { <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z" /><path d="M19 3v3M20.5 4.5h-3M5 17v3M6.5 18.5h-3" /> }
         @case ('shield') { <path d="M12 3l7 3v6c0 4.5-3 7.8-7 9-4-1.2-7-4.5-7-9V6l7-3z" /><path d="m9.2 12.2 2 2 3.8-4" /> }
         @case ('users') { <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" /><circle cx="9" cy="7" r="4" /><path d="M22 21v-2a4 4 0 0 0-3-3.87" /><path d="M16 3.13a4 4 0 0 1 0 7.75" /> }
+        @case ('refresh') { <path d="M21 12a9 9 0 1 1-2.64-6.36" /><polyline points="21 3 21 9 15 9" /> }
       }
     </svg>
   `,

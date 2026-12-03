@@ -157,9 +157,13 @@ const COVER_GRADIENTS = [
     @keyframes favPop { 50% { transform: scale(1.25); } }
 
     .body { padding: 1.15rem 1.25rem 1.25rem; display: flex; flex-direction: column; flex: 1; gap: 0.5rem; }
-    .kicker-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; }
-    .kicker { margin: 0; font-size: 0.78rem; font-weight: 600; color: var(--teal-dark); }
+    .kicker-row { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; min-width: 0; }
+    .kicker {
+      margin: 0; font-size: 0.78rem; font-weight: 600; color: var(--teal-dark);
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0;
+    }
     .demo-tag {
+      flex-shrink: 0;
       font-size: 0.69rem; font-weight: 600; color: var(--muted);
       border: 1px solid var(--border); padding: 0.1rem 0.45rem; border-radius: 999px;
     }

@@ -56,7 +56,7 @@ type UserRoleFilter = 'ALL' | UserRole;
             [disabled]="loading()"
             aria-label="Actualiser les données"
           >
-            <app-icon name="clock" [size]="15" />
+            <app-icon name="refresh" [size]="15" />
             {{ loading() ? 'Actualisation...' : 'Actualiser' }}
           </button>
         </div>
@@ -210,7 +210,7 @@ type UserRoleFilter = 'ALL' | UserRole;
                 <div class="meter-block">
                   <div class="meter-top">
                     <span>Répartition de la communauté</span>
-                    <strong>{{ s.totalUsers }} comptes</strong>
+                    <strong>{{ s.totalOrganizers + s.totalProfessionals }} membres</strong>
                   </div>
                   <div class="meter-track split">
                     <div class="meter-fill teal" [style.width.%]="organizerShare()"></div>
@@ -219,6 +219,9 @@ type UserRoleFilter = 'ALL' | UserRole;
                   <div class="meter-legend">
                     <span><i class="dot teal"></i>{{ s.totalOrganizers }} organisateurs ({{ organizerShare() }} %)</span>
                     <span><i class="dot sand"></i>{{ s.totalProfessionals }} professionnels ({{ proShare() }} %)</span>
+                    @if (adminAccountsCount() > 0) {
+                      <span><i class="dot muted-dot"></i>{{ adminAccountsCount() }} admin</span>
+                    }
                   </div>
                 </div>
               </div>
@@ -290,7 +293,7 @@ type UserRoleFilter = 'ALL' | UserRole;
                   class="form-control search-input"
                   [ngModel]="proQuery()"
                   (ngModelChange)="proQuery.set($event)"
-                  placeholder="Prestataire, propriétaire ou ville..."
+                  placeholder="Nom, propriétaire, ville..."
                   aria-label="Rechercher un prestataire"
                 />
               </div>
@@ -412,7 +415,7 @@ type UserRoleFilter = 'ALL' | UserRole;
                 class="form-control"
                 [(ngModel)]="newCityName"
                 (keyup.enter)="addCity()"
-                placeholder="Ex. Rabat, Tanger..."
+                placeholder="Ex. Agadir, Oujda..."
                 aria-label="Nouvelle ville"
               />
               <button type="button" class="btn btn-accent btn-sm" [disabled]="!newCityName.trim()" (click)="addCity()">Ajouter</button>
@@ -622,10 +625,18 @@ type UserRoleFilter = 'ALL' | UserRole;
                 />
               </div>
               <div class="pill-group" role="group" aria-label="Filtrer par rôle">
-                <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ALL'" (click)="userRoleFilter.set('ALL')">Tous</button>
-                <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ORGANIZER'" (click)="userRoleFilter.set('ORGANIZER')">Organisateurs</button>
-                <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'PROFESSIONAL'" (click)="userRoleFilter.set('PROFESSIONAL')">Professionnels</button>
-                <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ADMIN'" (click)="userRoleFilter.set('ADMIN')">Admins</button>
+                <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ALL'" (click)="userRoleFilter.set('ALL')">
+                  Tous <span class="pill-num">{{ users().length }}</span>
+                </button>
+                <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ORGANIZER'" (click)="userRoleFilter.set('ORGANIZER')">
+                  Organisateurs <span class="pill-num">{{ organizerUsersCount() }}</span>
+                </button>
+                <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'PROFESSIONAL'" (click)="userRoleFilter.set('PROFESSIONAL')">
+                  Professionnels <span class="pill-num">{{ proUsersCount() }}</span>
+                </button>
+                <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ADMIN'" (click)="userRoleFilter.set('ADMIN')">
+                  Admins <span class="pill-num">{{ adminAccountsCount() }}</span>
+                </button>
               </div>
             </div>
           </div>
@@ -738,7 +749,8 @@ type UserRoleFilter = 'ALL' | UserRole;
       font-variant-numeric: tabular-nums;
     }
     .tab-btn.active .tab-count { background: var(--teal-soft); color: var(--teal-dark); }
-    .tab-count.pending { background: var(--amber-soft); color: var(--amber); font-weight: 700; }
+    .tab-count.pending,
+    .tab-btn.active .tab-count.pending { background: var(--amber-soft); color: var(--amber); font-weight: 700; }
 
     .priority-banner {
       padding: 1.35rem 1.5rem; margin-bottom: 1.4rem; border-radius: 16px;
@@ -772,7 +784,7 @@ type UserRoleFilter = 'ALL' | UserRole;
     }
 
     .overview-split {
-      display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.25rem; align-items: start;
+      display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.25rem; align-items: stretch;
     }
 
     .panel { padding: 1.5rem; border-radius: 16px; }
@@ -809,7 +821,7 @@ type UserRoleFilter = 'ALL' | UserRole;
     .dot.teal { background: var(--teal); }
     .dot.amber { background: var(--amber); }
     .dot.sand { background: var(--sand); }
-    .dot.muted-dot { background: var(--border-strong); }
+    .dot.muted-dot { background: #94a3b8; }
 
     .link-btn {
       border: none; background: transparent; padding: 0; cursor: pointer;
@@ -906,20 +918,22 @@ type UserRoleFilter = 'ALL' | UserRole;
       transition: opacity 0.16s ease;
     }
     .ref-row:last-child { border-bottom: none; }
-    .ref-row.inactive { opacity: 0.58; }
+    .ref-row.inactive .ref-name { color: var(--muted); font-weight: 500; }
     .ref-name { display: block; font-weight: 600; font-size: 0.9rem; color: var(--heading); }
     .ref-state { display: block; font-size: 0.74rem; color: var(--muted); }
 
     .switch-btn {
-      width: 42px; height: 24px; border-radius: 999px; border: 1px solid var(--border-strong);
-      background: var(--surface-soft); padding: 2px; cursor: pointer;
+      width: 44px; height: 26px; border-radius: 999px; border: 1.5px solid #94a3b8;
+      background: #cbd5e1; padding: 2px; cursor: pointer;
       display: inline-flex; align-items: center; flex-shrink: 0;
       transition: background-color 0.18s ease, border-color 0.18s ease;
     }
+    .switch-btn:hover { border-color: #64748b; }
     .switch-btn.on { background: var(--teal-btn); border-color: var(--teal-btn); }
+    .switch-btn.on:hover { background: var(--teal-btn-hover); border-color: var(--teal-btn-hover); }
     .switch-thumb {
       width: 18px; height: 18px; border-radius: 50%; background: #ffffff;
-      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.3);
       transform: translateX(0); transition: transform 0.18s ease;
     }
     .switch-btn.on .switch-thumb { transform: translateX(18px); }
@@ -944,6 +958,12 @@ type UserRoleFilter = 'ALL' | UserRole;
     }
     :host-context([data-theme="dark"]) .avatar-circle.navy {
       color: #cbd5e1; border-color: rgba(148, 163, 184, 0.28);
+    }
+    :host-context([data-theme="dark"]) .switch-btn {
+      background: #334155; border-color: #64748b;
+    }
+    :host-context([data-theme="dark"]) .switch-btn.on {
+      background: var(--teal-btn); border-color: var(--teal-btn);
     }
 
     @media (max-width: 960px) {
@@ -1004,6 +1024,16 @@ export class AdminWorkspaceComponent implements OnInit {
   protected readonly activeCitiesCount = computed(() => this.cities().filter((c) => c.active).length);
   protected readonly activeCategoriesCount = computed(() => this.categories().filter((c) => c.active).length);
   protected readonly activeEventTypesCount = computed(() => this.eventTypes().filter((e) => e.active).length);
+
+  protected readonly organizerUsersCount = computed(
+    () => this.users().filter((u) => u.role === 'ORGANIZER').length
+  );
+  protected readonly proUsersCount = computed(
+    () => this.users().filter((u) => u.role === 'PROFESSIONAL').length
+  );
+  protected readonly adminAccountsCount = computed(
+    () => this.users().filter((u) => u.role === 'ADMIN').length
+  );
 
   protected readonly verificationRate = computed(() => {
     const s = this.stats();

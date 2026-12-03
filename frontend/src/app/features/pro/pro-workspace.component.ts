@@ -142,17 +142,23 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
             </div>
           </div>
 
-          <div class="form-group">
-            <label>Zones d'intervention supplémentaires</label>
+          <fieldset class="form-group areas-fieldset">
+            <legend>Zones d'intervention supplémentaires</legend>
             <div class="checkbox-row">
-              @for (city of cities(); track city.id) {
-                <label class="chip-check" [class.checked]="selectedAreaCityIds().has(city.id)">
-                  <input type="checkbox" [checked]="selectedAreaCityIds().has(city.id)" (change)="toggleAreaCity(city.id)" />
+              @for (city of extraAreaCities(); track city.id) {
+                <label class="chip-check" [for]="'area-city-' + city.id" [class.checked]="selectedAreaCityIds().has(city.id)">
+                  <input
+                    [id]="'area-city-' + city.id"
+                    [name]="'areaCity_' + city.id"
+                    type="checkbox"
+                    [checked]="selectedAreaCityIds().has(city.id)"
+                    (change)="toggleAreaCity(city.id)"
+                  />
                   {{ city.name }}
                 </label>
               }
             </div>
-          </div>
+          </fieldset>
 
             <button type="submit" class="btn btn-accent">Enregistrer mon profil</button>
           </form>
@@ -265,9 +271,9 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
                 </div>
 
                 <div class="upload-row">
-                  <label class="btn btn-outline btn-sm">
+                  <label class="btn btn-outline btn-sm" [for]="'upload-img-' + s.id">
                     + Ajouter une photo
-                    <input type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onImageSelected($event, s.id)" />
+                    <input [id]="'upload-img-' + s.id" [name]="'serviceImage_' + s.id" type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onImageSelected($event, s.id)" />
                   </label>
                 </div>
 
@@ -380,21 +386,21 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
                     <h3>Envoyer votre proposition</h3>
                     <div class="grid-2">
                       <div class="form-group">
-                        <label>Prix proposé (DH) *</label>
-                        <input type="number" formControlName="proposedPrice" class="form-control" min="0" />
+                        <label for="prop-price">Prix proposé (DH) *</label>
+                        <input id="prop-price" name="proposedPrice" type="number" formControlName="proposedPrice" class="form-control" min="0" />
                       </div>
                       <div class="form-group">
-                        <label>Valide jusqu'au *</label>
-                        <input type="date" formControlName="validUntil" class="form-control" />
+                        <label for="prop-valid">Valide jusqu'au *</label>
+                        <input id="prop-valid" name="validUntil" type="date" formControlName="validUntil" class="form-control" />
                       </div>
                     </div>
                     <div class="form-group">
-                      <label>Prestations incluses *</label>
-                      <textarea rows="3" formControlName="includedServices" class="form-control" placeholder="Détaillez ce qui est compris..."></textarea>
+                      <label for="prop-services">Prestations incluses *</label>
+                      <textarea id="prop-services" name="includedServices" rows="3" formControlName="includedServices" class="form-control" placeholder="Détaillez ce qui est compris..."></textarea>
                     </div>
                     <div class="form-group">
-                      <label>Conditions</label>
-                      <input type="text" formControlName="conditions" class="form-control" placeholder="ex. Acompte 30 % à la confirmation" />
+                      <label for="prop-conditions">Conditions</label>
+                      <input id="prop-conditions" name="conditions" type="text" formControlName="conditions" class="form-control" placeholder="ex. Acompte 30 % à la confirmation" />
                     </div>
                     <div class="btn-row">
                       <button type="submit" class="btn btn-accent btn-sm">Transmettre la proposition</button>
@@ -448,7 +454,15 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
 
             @if (cancellingBookingId() === b.id) {
               <div class="cancel-row">
-                <input type="text" class="form-control" [(ngModel)]="cancelReason" placeholder="Motif d'annulation..." />
+                <input
+                  [id]="'cancel-reason-' + b.id"
+                  name="cancelReason"
+                  type="text"
+                  class="form-control"
+                  [(ngModel)]="cancelReason"
+                  placeholder="Motif d'annulation..."
+                  aria-label="Motif d'annulation"
+                />
                 <button type="button" class="btn btn-primary btn-sm" (click)="cancelBooking(b.id)">Valider annulation</button>
                 <button type="button" class="btn btn-outline btn-sm" (click)="cancellingBookingId.set(null)">Fermer</button>
               </div>
@@ -505,9 +519,14 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
       border-radius: 999px; background: var(--surface-soft); color: var(--muted);
       font-variant-numeric: tabular-nums;
     }
-    .tab-btn.active .tab-count { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    .tab-btn.active .tab-count { background: var(--teal-soft); color: var(--teal-dark); }
 
-    .stats-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.9rem; margin-bottom: 1.4rem; }
+    .stats-strip { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 0.9rem; margin-bottom: 1.4rem; align-items: stretch; }
+    .areas-fieldset { border: none; padding: 0; margin: 0 0 1rem; }
+    .areas-fieldset legend {
+      display: block; font-size: var(--fs-sm); font-weight: 600;
+      color: var(--heading); margin-bottom: 0.4rem; padding: 0;
+    }
     .completeness-bar {
       padding: 0.95rem 1.15rem; margin-bottom: 1.25rem; border-radius: var(--radius);
       border: 1px solid var(--border); background: var(--surface);
@@ -1000,8 +1019,14 @@ export class ProWorkspaceComponent implements OnInit {
     return this.proService.resolveImageUrl(url) ?? '';
   }
 
+  extraAreaCities(): City[] {
+    const primaryId = Number(this.profileForm.controls.primaryCityId.value);
+    return this.cities().filter((c) => c.id !== primaryId);
+  }
+
   previewCoverUrl(): string {
-    const firstImg = this.services()
+    const ordered = [...this.services()].sort((a, b) => a.id - b.id);
+    const firstImg = ordered
       .flatMap((s) => s.images ?? [])
       .find((i) => !!i.imageUrl);
     return firstImg ? this.resolveImg(firstImg.imageUrl) : '';
