@@ -68,8 +68,6 @@ Event-Near/
       dto/            Données échangées avec Angular
       security/       JWT et authentification
     src/main/resources/db/migration/
-    src/test/         Tests Java
-  docs/
   docker-compose.yml
 ```
 
@@ -79,34 +77,10 @@ Le parcours principal est : événement → besoin → demande de devis → prop
 
 Le filtre budgétaire est indicatif : les offres sur devis et les prix de départ jusqu'à 20 % au-dessus du montant restent visibles.
 
-## Vérifications
-
-Depuis deux terminaux distincts :
-
-```powershell
-# Terminal backend
-cd backend
-.\mvnw.cmd test
-
-# Terminal frontend (depuis la racine)
-cd frontend
-npm run build
-npm test -- --watch=false
-```
-
-GitHub Actions exécute les mêmes vérifications sur les modifications du projet. Les tests backend utilisent H2 ; ils ne remplacent pas les essais avec PostgreSQL et dans un navigateur.
-
-## Documentation
-
-- [Conception UML et règles métier](docs/01-conception-uml.md)
-- [API REST](docs/04-api-endpoints-mvp.md)
-- [Scénarios de vérification manuelle](docs/verification-fonctionnelle.md)
-- [Guide de présentation](docs/presentation-projet.md)
-
 ## Limites et configuration
 
 La récupération de mot de passe par email nécessite encore un service de livraison. L'interface indique cette limite. Le changement de mot de passe depuis un compte connecté reste disponible.
 
 Les valeurs par défaut sont prévues pour le développement. Avant tout déploiement, définir un secret JWT privé, des identifiants de base et d'administration distincts, désactiver les données démo (`APP_SEED_DEMO_ENABLED=false`) et configurer les origines CORS. Les propriétés d'initialisation admin sont `app.seed.admin-email` et `app.seed.admin-password`. Un administrateur déjà créé doit changer son mot de passe séparément. Le fichier .env est utilisé par Docker Compose ; les variables Spring Boot doivent aussi être fournies au processus Java si les valeurs locales sont modifiées.
 
-Le projet n'a pas été validé en production. Le contrôle visuel et la recette sur PostgreSQL restent à effectuer.
+Le projet est prévu pour une utilisation locale et une démonstration académique. Il n'a pas été validé en production.
