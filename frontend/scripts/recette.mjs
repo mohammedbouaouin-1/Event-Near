@@ -1,4 +1,4 @@
-import { chromium } from 'playwright';
+import { chromium } from './browser/node_modules/playwright/index.mjs';
 import { mkdir, writeFile } from 'node:fs/promises';
 
 const site = 'http://localhost:4200';
@@ -80,7 +80,7 @@ try {
     });
     const suffix = '-' + width;
     await visit(page, '/', 'accueil' + suffix);
-    await page.getByRole('link', { name: 'Trouver un prestataire' }).click();
+    await page.locator('main').getByRole('link', { name: 'Trouver un prestataire', exact: true }).first().click();
     await page.waitForURL('**/explore');
     await capture(page, 'catalogue' + suffix);
     await page.locator('#query').fill('zzzz-introuvable-123');
