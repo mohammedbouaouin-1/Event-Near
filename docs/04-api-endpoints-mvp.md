@@ -1,4 +1,4 @@
-# Spécification API REST (MVP) et Planification
+# Spécification API REST et Planification
 
 ## 1. Endpoints REST (`/api/v1`)
 
@@ -19,14 +19,13 @@
 | | `PATCH /pro/quote-requests/{id}/decline` | `PROFESSIONAL` | Refus d'une demande |
 | | `PATCH /pro/bookings/{id}/confirm`, `/cancel`, `/complete` | `PROFESSIONAL` | Gestion du cycle de vie des réservations |
 | **Espace Org** | `CRUD /events` | `ORGANIZER` | Création et gestion des événements |
-| | `GET /events/{id}/planner` | `ORGANIZER` | Vue Event Planner et Budget Manager |
+| | `GET /events/{id}/planner` | `ORGANIZER` | Vue Event Planner, comparaison des devis et Budget Manager |
 | | `POST /events/{id}/quote-requests` | `ORGANIZER` | Envoi de demandes de devis |
-| | `GET /events/{id}/proposals` | `ORGANIZER` | Comparaison des propositions |
 | | `POST /proposals/{id}/accept`, `/reject` | `ORGANIZER` | Acceptation ou refus d'une proposition |
 | | `PATCH /bookings/{id}/cancel`, `/complete` | `ORGANIZER` | Annulation ou clôture d'une réservation |
 | | `POST /bookings/{id}/reviews` | `ORGANIZER` | Publication d'un avis (prestation `COMPLETED`) |
 | | `GET / POST / DELETE /favorites` | `ORGANIZER` | Gestion des favoris |
-| **Notifications** | `GET /notifications`, `PATCH /notifications/{id}/read` | Authentifié | Notifications internes |
+| **Notifications** | `GET /notifications`, `PATCH /notifications/{id}/read`, `PATCH /notifications/read-all` | Authentifié | Notifications internes |
 | **Admin** | `PATCH /admin/professionals/{id}/verify` | `ADMIN` | Validation des profils professionnels |
 | | `CRUD /admin/cities`, `/categories`, `/event-types` | `ADMIN` | Administration des référentiels |
 | | `PATCH /admin/reviews/{id}/moderate` | `ADMIN` | Modération des avis |

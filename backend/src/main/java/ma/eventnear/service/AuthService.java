@@ -29,12 +29,15 @@ import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
 import java.util.UUID;
 
+import static ma.eventnear.service.ServiceSupport.trimOrNull;
+
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AuthService {
 
     private final UserRepository userRepository;
+    private final ServiceSupport serviceSupport;
     private final PasswordResetTokenRepository resetTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
@@ -56,7 +59,7 @@ public class AuthService {
                 .passwordHash(passwordEncoder.encode(request.password()))
                 .firstName(request.firstName().trim())
                 .lastName(request.lastName().trim())
-                .phone(request.phone() != null && !request.phone().isBlank() ? request.phone().trim() : null)
+                .phone(trimOrNull(request.phone()))
                 .role(request.role())
                 .active(true)
                 .build();
@@ -80,27 +83,23 @@ public class AuthService {
     }
 
     public UserResponse getCurrentUser(String email) {
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
-        return UserResponse.from(user);
+        return UserResponse.from(serviceSupport.requireUser(email));
     }
 
     @Transactional
     public UserResponse updateProfile(String email, UpdateProfileRequest request) {
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        User user = serviceSupport.requireUser(email);
 
         user.setFirstName(request.firstName().trim());
         user.setLastName(request.lastName().trim());
-        user.setPhone(request.phone() != null && !request.phone().isBlank() ? request.phone().trim() : null);
+        user.setPhone(trimOrNull(request.phone()));
 
         return UserResponse.from(userRepository.save(user));
     }
 
     @Transactional
     public void changePassword(String email, ChangePasswordRequest request) {
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        User user = serviceSupport.requireUser(email);
 
         if (!passwordEncoder.matches(request.currentPassword(), user.getPasswordHash())) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Le mot de passe actuel est incorrect");

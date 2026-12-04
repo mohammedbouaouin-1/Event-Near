@@ -7,7 +7,7 @@ import { IconComponent, IconName } from './icon.component';
   template: `
     <div class="card empty-card">
       <div class="empty-icon" aria-hidden="true">
-        <app-icon [name]="resolvedIcon()" [size]="24" />
+        <app-icon [name]="icon()" [size]="24" />
       </div>
       <h3>{{ title() }}</h3>
       @if (description()) {
@@ -49,7 +49,4 @@ export class EmptyStateComponent {
   readonly description = input<string>('');
   readonly icon = input<IconName>('calendar');
 
-  protected resolvedIcon(): IconName {
-    return this.icon();
-  }
 }

@@ -20,6 +20,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.temporal.ChronoUnit;
 import java.time.temporal.TemporalAdjusters;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -183,7 +184,7 @@ public class DemoDataSeeder implements CommandLineRunner {
                 }
             }
 
-            log.info("Donnees de demonstration pour Fes initialisees (5 prestataires + 1 organisateur demo).");
+            log.info("Données de démonstration pour Fès initialisées (5 prestataires + 1 organisateur démo).");
         }
 
         enrichDemoProviders(fes, categories, eventTypes);
@@ -376,8 +377,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             EventService salleNeed = servicesBySlug.get("salle");
             if (salleNeed != null) {
                 profileRepository.findByUserEmailIgnoreCase("palais.zellige@demo.eventnear.ma").ifPresent(palais -> {
-                    ServiceOffering mainOffer = serviceRepository.findByProfessionalIdOrderByCreatedAtDesc(palais.getId())
-                            .stream().min((a, b) -> Long.compare(a.getId(), b.getId())).orElse(null);
+                    ServiceOffering mainOffer = findPrimaryService(palais.getId());
                     QuoteRequest qr = quoteRequestRepository.save(QuoteRequest.builder()
                             .event(wedding)
                             .eventService(salleNeed)
@@ -418,8 +418,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             EventService traiteurNeed = servicesBySlug.get("traiteur");
             if (traiteurNeed != null) {
                 profileRepository.findByUserEmailIgnoreCase("dar.elkaram@demo.eventnear.ma").ifPresent(traiteur -> {
-                    ServiceOffering mainOffer = serviceRepository.findByProfessionalIdOrderByCreatedAtDesc(traiteur.getId())
-                            .stream().min((a, b) -> Long.compare(a.getId(), b.getId())).orElse(null);
+                    ServiceOffering mainOffer = findPrimaryService(traiteur.getId());
                     QuoteRequest qr = quoteRequestRepository.save(QuoteRequest.builder()
                             .event(wedding)
                             .eventService(traiteurNeed)
@@ -450,8 +449,7 @@ public class DemoDataSeeder implements CommandLineRunner {
             EventService djNeed = servicesBySlug.get("dj-animation");
             if (djNeed != null) {
                 profileRepository.findByUserEmailIgnoreCase("dj.atlas@demo.eventnear.ma").ifPresent(dj -> {
-                    ServiceOffering mainOffer = serviceRepository.findByProfessionalIdOrderByCreatedAtDesc(dj.getId())
-                            .stream().min((a, b) -> Long.compare(a.getId(), b.getId())).orElse(null);
+                    ServiceOffering mainOffer = findPrimaryService(dj.getId());
                     QuoteRequest qr = quoteRequestRepository.save(QuoteRequest.builder()
                             .event(wedding)
                             .eventService(djNeed)
@@ -555,7 +553,7 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
         if (updated > 0) {
             serviceRepository.saveAll(demoServices);
-            log.info("Galerie de demonstration completee pour {} prestation(s).", updated);
+            log.info("Galerie de démonstration complétée pour {} prestation(s).", updated);
         }
     }
 
@@ -630,11 +628,8 @@ public class DemoDataSeeder implements CommandLineRunner {
                     profile.getId(), ModerationStatus.PUBLISHED).isEmpty()) {
                 return;
             }
-            List<ServiceOffering> services = serviceRepository.findByProfessionalIdOrderByCreatedAtDesc(profile.getId());
-            if (services.isEmpty()) return;
-            ServiceOffering primaryService = services.stream()
-                    .min(java.util.Comparator.comparing(ServiceOffering::getId))
-                    .orElse(services.get(0));
+            ServiceOffering primaryService = findPrimaryService(profile.getId());
+            if (primaryService == null) return;
             int demoGuests = 180;
             BigDecimal unitPrice = primaryService.getMinPrice() != null ? primaryService.getMinPrice() : new BigDecimal("5000");
             BigDecimal basePrice = primaryService.getPriceType() == PriceType.PER_GUEST
@@ -720,6 +715,12 @@ public class DemoDataSeeder implements CommandLineRunner {
                     .isCover(i == 0)
                     .build());
         }
+    }
+
+    private ServiceOffering findPrimaryService(Long profileId) {
+        return serviceRepository.findByProfessionalIdOrderByCreatedAtDesc(profileId).stream()
+                .min(Comparator.comparing(ServiceOffering::getId))
+                .orElse(null);
     }
 
     private record DemoDate(LocalDate date, AvailabilityStatus status, String note) {}

@@ -3,6 +3,7 @@ import { Component, computed, inject, input, output } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { ProfessionalCard } from '../../core/models/professional.models';
 import { ProfessionalService } from '../../core/services/professional.service';
+import { getInitials } from '../../core/utils/formatters';
 
 const COVER_GRADIENTS = [
   'linear-gradient(135deg, #0b1f3a 0%, #0d9488 100%)',
@@ -207,6 +208,6 @@ export class ProCardComponent {
 
   protected readonly image = computed(() => this.proService.resolveImageUrl(this.pro().coverImageUrl));
   protected readonly secondaryImage = computed(() => this.proService.resolveImageUrl(this.pro().secondaryImageUrl));
-  protected readonly initials = computed(() => this.pro().businessName.slice(0, 2).toUpperCase());
+  protected readonly initials = computed(() => getInitials(this.pro().businessName));
   protected readonly gradient = computed(() => COVER_GRADIENTS[this.pro().id % COVER_GRADIENTS.length]);
 }

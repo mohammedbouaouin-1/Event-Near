@@ -20,11 +20,14 @@ import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 
+import static ma.eventnear.service.ServiceSupport.trimOrNull;
+
 @Service
 @RequiredArgsConstructor
 public class AdminService {
 
     private final UserRepository userRepository;
+    private final ServiceSupport serviceSupport;
     private final ProfessionalProfileRepository profileRepository;
     private final EventRepository eventRepository;
     private final BookingRepository bookingRepository;
@@ -79,8 +82,7 @@ public class AdminService {
 
     @Transactional
     public UserResponse toggleUserActive(String adminEmail, Long userId) {
-        User admin = userRepository.findByEmailIgnoreCase(adminEmail)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Administrateur introuvable"));
+        User admin = serviceSupport.requireUser(adminEmail);
         User target = userRepository.findById(userId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
 
@@ -95,23 +97,13 @@ public class AdminService {
     @Transactional(readOnly = true)
     public List<AdminProfessionalItem> listProfessionals() {
         return profileRepository.findAll(Sort.by(Sort.Direction.DESC, "createdAt")).stream()
-                .map(p -> new AdminProfessionalItem(
-                        p.getId(),
-                        p.getBusinessName(),
-                        p.getUser().getFirstName() + " " + p.getUser().getLastName(),
-                        p.getUser().getEmail(),
-                        p.getPrimaryCity().getName(),
-                        p.getVerificationStatus(),
-                        p.getAverageRating(),
-                        p.getReviewCount()
-                ))
+                .map(AdminProfessionalItem::from)
                 .toList();
     }
 
     @Transactional
     public AdminProfessionalItem verifyProfessional(String adminEmail, Long professionalId, VerificationStatus status) {
-        User admin = userRepository.findByEmailIgnoreCase(adminEmail)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Administrateur introuvable"));
+        User admin = serviceSupport.requireUser(adminEmail);
         ProfessionalProfile profile = profileRepository.findById(professionalId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profil professionnel introuvable"));
 
@@ -131,16 +123,7 @@ public class AdminService {
 
         notificationService.notify(saved.getUser(), "PROFILE_VERIFICATION", "Validation du profil", message, "PROFILE", saved.getId());
 
-        return new AdminProfessionalItem(
-                saved.getId(),
-                saved.getBusinessName(),
-                saved.getUser().getFirstName() + " " + saved.getUser().getLastName(),
-                saved.getUser().getEmail(),
-                saved.getPrimaryCity().getName(),
-                saved.getVerificationStatus(),
-                saved.getAverageRating(),
-                saved.getReviewCount()
-        );
+        return AdminProfessionalItem.from(saved);
     }
 
     @Transactional(readOnly = true)
@@ -156,7 +139,7 @@ public class AdminService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Avis introuvable"));
 
         review.setModerationStatus(request.status());
-        review.setModerationReason(request.reason() != null && !request.reason().isBlank() ? request.reason().trim() : null);
+        review.setModerationReason(trimOrNull(request.reason()));
         Review saved = reviewRepository.save(review);
 
         reviewService.recalculateProfessionalRating(saved.getProfessional());
@@ -166,7 +149,7 @@ public class AdminService {
     @Transactional(readOnly = true)
     public List<AdminCityItem> listCities() {
         return cityRepository.findAll(Sort.by("name")).stream()
-                .map(c -> new AdminCityItem(c.getId(), c.getName(), c.getRegion(), c.getActive()))
+                .map(AdminCityItem::from)
                 .toList();
     }
 
@@ -174,10 +157,10 @@ public class AdminService {
     public AdminCityItem createCity(CreateCityRequest request) {
         City city = cityRepository.save(City.builder()
                 .name(request.name().trim())
-                .region(request.region() != null ? request.region().trim() : null)
+                .region(trimOrNull(request.region()))
                 .active(request.active() == null || request.active())
                 .build());
-        return new AdminCityItem(city.getId(), city.getName(), city.getRegion(), city.getActive());
+        return AdminCityItem.from(city);
     }
 
     @Transactional
@@ -185,14 +168,13 @@ public class AdminService {
         City city = cityRepository.findById(cityId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Ville introuvable"));
         city.setActive(!Boolean.TRUE.equals(city.getActive()));
-        City saved = cityRepository.save(city);
-        return new AdminCityItem(saved.getId(), saved.getName(), saved.getRegion(), saved.getActive());
+        return AdminCityItem.from(cityRepository.save(city));
     }
 
     @Transactional(readOnly = true)
     public List<AdminCategoryItem> listCategories() {
         return categoryRepository.findAll(Sort.by("name")).stream()
-                .map(c -> new AdminCategoryItem(c.getId(), c.getName(), c.getSlug(), c.getIcon(), c.getDescription(), c.getActive()))
+                .map(AdminCategoryItem::from)
                 .toList();
     }
 
@@ -201,11 +183,11 @@ public class AdminService {
         Category cat = categoryRepository.save(Category.builder()
                 .name(request.name().trim())
                 .slug(toSlug(request.name()))
-                .icon(request.icon() != null ? request.icon().trim() : null)
-                .description(request.description() != null ? request.description().trim() : null)
+                .icon(trimOrNull(request.icon()))
+                .description(trimOrNull(request.description()))
                 .active(true)
                 .build());
-        return new AdminCategoryItem(cat.getId(), cat.getName(), cat.getSlug(), cat.getIcon(), cat.getDescription(), cat.getActive());
+        return AdminCategoryItem.from(cat);
     }
 
     @Transactional
@@ -213,14 +195,13 @@ public class AdminService {
         Category cat = categoryRepository.findById(categoryId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Catégorie introuvable"));
         cat.setActive(!Boolean.TRUE.equals(cat.getActive()));
-        Category saved = categoryRepository.save(cat);
-        return new AdminCategoryItem(saved.getId(), saved.getName(), saved.getSlug(), saved.getIcon(), saved.getDescription(), saved.getActive());
+        return AdminCategoryItem.from(categoryRepository.save(cat));
     }
 
     @Transactional(readOnly = true)
     public List<AdminEventTypeItem> listEventTypes() {
         return eventTypeRepository.findAll(Sort.by("name")).stream()
-                .map(t -> new AdminEventTypeItem(t.getId(), t.getName(), t.getSlug(), t.getDescription(), t.getActive()))
+                .map(AdminEventTypeItem::from)
                 .toList();
     }
 
@@ -229,10 +210,10 @@ public class AdminService {
         EventType et = eventTypeRepository.save(EventType.builder()
                 .name(request.name().trim())
                 .slug(toSlug(request.name()))
-                .description(request.description() != null ? request.description().trim() : null)
+                .description(trimOrNull(request.description()))
                 .active(true)
                 .build());
-        return new AdminEventTypeItem(et.getId(), et.getName(), et.getSlug(), et.getDescription(), et.getActive());
+        return AdminEventTypeItem.from(et);
     }
 
     @Transactional
@@ -240,8 +221,7 @@ public class AdminService {
         EventType et = eventTypeRepository.findById(eventTypeId)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Type d'événement introuvable"));
         et.setActive(!Boolean.TRUE.equals(et.getActive()));
-        EventType saved = eventTypeRepository.save(et);
-        return new AdminEventTypeItem(saved.getId(), saved.getName(), saved.getSlug(), saved.getDescription(), saved.getActive());
+        return AdminEventTypeItem.from(eventTypeRepository.save(et));
     }
 
     private String toSlug(String input) {

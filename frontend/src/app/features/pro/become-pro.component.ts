@@ -4,6 +4,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { ProfessionalService } from '../../core/services/professional.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ProfessionalCard } from '../../core/models/professional.models';
+import { formatRoleLabel } from '../../core/utils/formatters';
 
 @Component({
   selector: 'app-become-pro',
@@ -259,9 +260,7 @@ export class BecomeProComponent implements OnInit {
       .slice(0, 3)
   );
 
-  protected readonly currentRoleLabel = computed(() =>
-    this.auth.userRole() === 'ADMIN' ? 'administrateur' : 'organisateur'
-  );
+  protected readonly currentRoleLabel = computed(() => formatRoleLabel(this.auth.userRole()).toLowerCase());
 
   ngOnInit(): void {
     this.proService.search({ sortBy: 'score' }).subscribe({

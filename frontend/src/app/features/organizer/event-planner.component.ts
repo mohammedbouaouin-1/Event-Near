@@ -6,7 +6,8 @@ import { FormsModule } from '@angular/forms';
 import { PlannerService } from '../../core/services/planner.service';
 import { ToastService } from '../../core/services/toast.service';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { BookingStatus, EventPlannerData, ProposalItem, ProposalStatus, QuoteRequestStatus } from '../../core/models/planner.models';
+import { formatAmount, formatBookingStatus, todayIso } from '../../core/utils/formatters';
+import { EventPlannerData, ProposalItem, ProposalStatus, QuoteRequestStatus } from '../../core/models/planner.models';
 import { EventServiceStatus } from '../../core/models/event.models';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 
@@ -463,7 +464,7 @@ export class EventPlannerComponent implements OnInit {
   protected reviewRating = 5;
   protected reviewComment = '';
 
-  private readonly fmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 0 });
+  readonly formatBookingStatus = formatBookingStatus;
   private eventId = 0;
 
   protected readonly confirmedPercent = computed(() => {
@@ -483,12 +484,12 @@ export class EventPlannerComponent implements OnInit {
     const b = this.data()?.budget;
     if (!b) return '';
     if (b.overBudget) {
-      return `Vos prestations confirmées dépassent votre budget de ${this.fmt.format(Math.abs(b.remainingBudget))} DH.`;
+      return `Vos prestations confirmées dépassent votre budget de ${formatAmount(Math.abs(b.remainingBudget))} DH.`;
     }
     if (b.atRisk) {
       return `Si vos réservations en attente sont confirmées, votre budget global sera dépassé.`;
     }
-    return `Vous êtes dans votre budget, avec ${this.fmt.format(b.remainingBudget)} DH encore disponibles.`;
+    return `Vous êtes dans votre budget, avec ${formatAmount(b.remainingBudget)} DH encore disponibles.`;
   });
 
   protected readonly servicesHumanSentence = computed(() => {
@@ -499,7 +500,7 @@ export class EventPlannerComponent implements OnInit {
   });
 
   private readonly destroyRef = inject(DestroyRef);
-  protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  protected readonly today = todayIso();
   protected readonly busyId = signal<number | null>(null);
   protected readonly pendingConfirm = signal<{
     title: string;
@@ -528,16 +529,16 @@ export class EventPlannerComponent implements OnInit {
   askAcceptProposal(p: ProposalItem): void {
     const b = this.data()?.budget;
     const price = p.proposedPrice ?? 0;
-    let msg = `Vous allez accepter le devis de ${p.professionalName} (${p.categoryName}) pour ${this.fmt.format(price)} DH.`;
+    let msg = `Vous allez accepter le devis de ${p.professionalName} (${p.categoryName}) pour ${formatAmount(price)} DH.`;
     if (b) {
       const projected = b.confirmedAmount + b.pendingAmount + price;
       const remainingAfter = b.totalBudget - projected;
       const pct = b.totalBudget > 0 ? Math.round((projected / b.totalBudget) * 100) : 0;
-      msg += `\n\nImpact budget : ${this.fmt.format(projected)} DH engagés sur ${this.fmt.format(b.totalBudget)} DH (${pct} %).`;
+      msg += `\n\nImpact budget : ${formatAmount(projected)} DH engagés sur ${formatAmount(b.totalBudget)} DH (${pct} %).`;
       if (remainingAfter < 0) {
-        msg += ` Attention : dépassement estimé de ${this.fmt.format(Math.abs(remainingAfter))} DH.`;
+        msg += ` Attention : dépassement estimé de ${formatAmount(Math.abs(remainingAfter))} DH.`;
       } else {
-        msg += ` Il vous restera ${this.fmt.format(remainingAfter)} DH disponibles.`;
+        msg += ` Il vous restera ${formatAmount(remainingAfter)} DH disponibles.`;
       }
     }
     this.pendingConfirm.set({
@@ -552,7 +553,7 @@ export class EventPlannerComponent implements OnInit {
   askRejectProposal(p: ProposalItem): void {
     this.pendingConfirm.set({
       title: 'Refuser ce devis ?',
-      message: `La proposition de ${p.professionalName} (${this.fmt.format(p.proposedPrice)} DH) sera marquée comme refusée.`,
+      message: `La proposition de ${p.professionalName} (${formatAmount(p.proposedPrice)} DH) sera marquée comme refusée.`,
       confirmLabel: 'Refuser',
       tone: 'danger',
       run: () => this.rejectProposal(p.id)
@@ -615,7 +616,7 @@ export class EventPlannerComponent implements OnInit {
       },
       error: (err) => {
         this.busyId.set(null);
-        this.toast.error(extractApiError(err, "Oups, cette action n'a pas pu aboutir. Réessayez dans un instant."));
+        this.toast.error(extractApiError(err, "Cette action n'a pas pu aboutir. Réessayez dans un instant."));
       }
     });
   }
@@ -630,7 +631,7 @@ export class EventPlannerComponent implements OnInit {
       },
       error: (err) => {
         this.busyId.set(null);
-        this.toast.error(extractApiError(err, "Oups, cette action n'a pas pu aboutir. Réessayez dans un instant."));
+        this.toast.error(extractApiError(err, "Cette action n'a pas pu aboutir. Réessayez dans un instant."));
       }
     });
   }
@@ -707,13 +708,4 @@ export class EventPlannerComponent implements OnInit {
     return labels[status];
   }
 
-  formatBookingStatus(status: BookingStatus): string {
-    const labels: Record<BookingStatus, string> = {
-      PENDING_CONFIRMATION: 'En attente',
-      CONFIRMED: 'Confirmée',
-      CANCELLED: 'Annulée',
-      COMPLETED: 'Terminée'
-    };
-    return labels[status];
-  }
 }

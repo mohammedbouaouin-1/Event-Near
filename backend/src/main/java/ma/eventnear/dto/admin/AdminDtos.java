@@ -2,6 +2,10 @@ package ma.eventnear.dto.admin;
 
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import ma.eventnear.domain.entity.Category;
+import ma.eventnear.domain.entity.City;
+import ma.eventnear.domain.entity.EventType;
+import ma.eventnear.domain.entity.ProfessionalProfile;
 import ma.eventnear.domain.enums.ModerationStatus;
 import ma.eventnear.domain.enums.VerificationStatus;
 
@@ -42,7 +46,20 @@ public final class AdminDtos {
             VerificationStatus verificationStatus,
             BigDecimal averageRating,
             Integer reviewCount
-    ) {}
+    ) {
+        public static AdminProfessionalItem from(ProfessionalProfile p) {
+            return new AdminProfessionalItem(
+                    p.getId(),
+                    p.getBusinessName(),
+                    p.getUser().getFirstName() + " " + p.getUser().getLastName(),
+                    p.getUser().getEmail(),
+                    p.getPrimaryCity().getName(),
+                    p.getVerificationStatus(),
+                    p.getAverageRating(),
+                    p.getReviewCount()
+            );
+        }
+    }
 
     public record VerifyProfessionalRequest(
             @NotNull(message = "Le statut de vérification est obligatoire")
@@ -55,11 +72,23 @@ public final class AdminDtos {
             String reason
     ) {}
 
-    public record AdminCityItem(Long id, String name, String region, Boolean active) {}
+    public record AdminCityItem(Long id, String name, String region, Boolean active) {
+        public static AdminCityItem from(City c) {
+            return new AdminCityItem(c.getId(), c.getName(), c.getRegion(), c.getActive());
+        }
+    }
 
-    public record AdminCategoryItem(Long id, String name, String slug, String icon, String description, Boolean active) {}
+    public record AdminCategoryItem(Long id, String name, String slug, String icon, String description, Boolean active) {
+        public static AdminCategoryItem from(Category c) {
+            return new AdminCategoryItem(c.getId(), c.getName(), c.getSlug(), c.getIcon(), c.getDescription(), c.getActive());
+        }
+    }
 
-    public record AdminEventTypeItem(Long id, String name, String slug, String description, Boolean active) {}
+    public record AdminEventTypeItem(Long id, String name, String slug, String description, Boolean active) {
+        public static AdminEventTypeItem from(EventType t) {
+            return new AdminEventTypeItem(t.getId(), t.getName(), t.getSlug(), t.getDescription(), t.getActive());
+        }
+    }
 
     public record CreateCityRequest(
             @NotBlank(message = "Le nom de la ville est obligatoire")

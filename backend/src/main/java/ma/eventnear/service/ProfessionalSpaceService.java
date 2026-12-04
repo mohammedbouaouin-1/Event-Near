@@ -20,11 +20,13 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Set;
 
+import static ma.eventnear.service.ServiceSupport.trimOrNull;
+
 @Service
 @RequiredArgsConstructor
 public class ProfessionalSpaceService {
 
-    private final UserRepository userRepository;
+    private final ServiceSupport serviceSupport;
     private final CityRepository cityRepository;
     private final CategoryRepository categoryRepository;
     private final ProfessionalProfileRepository profileRepository;
@@ -42,8 +44,7 @@ public class ProfessionalSpaceService {
 
     @Transactional
     public ProfessionalDetailResponse upsertMyProfile(String email, ProfessionalProfileRequest request) {
-        User user = userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        User user = serviceSupport.requireUser(email);
 
         City primaryCity = cityRepository.findById(request.primaryCityId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Ville principale introuvable"));
@@ -273,11 +274,5 @@ public class ProfessionalSpaceService {
         if (minPrice != null && maxPrice != null && maxPrice.compareTo(minPrice) < 0) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Le tarif maximum doit être supérieur ou égal au tarif minimum");
         }
-    }
-
-    private String trimOrNull(String value) {
-        if (value == null) return null;
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

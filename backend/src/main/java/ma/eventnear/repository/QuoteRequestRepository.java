@@ -12,7 +12,6 @@ public interface QuoteRequestRepository extends JpaRepository<QuoteRequest, Long
     List<QuoteRequest> findByProfessionalIdOrderByCreatedAtDesc(Long professionalId);
     List<QuoteRequest> findByEventServiceId(Long eventServiceId);
     Optional<QuoteRequest> findByIdAndProfessionalId(Long id, Long professionalId);
-    Optional<QuoteRequest> findByIdAndOrganizerId(Long id, Long organizerId);
     boolean existsByEventServiceIdAndProfessionalIdAndStatusIn(
             Long eventServiceId,
             Long professionalId,

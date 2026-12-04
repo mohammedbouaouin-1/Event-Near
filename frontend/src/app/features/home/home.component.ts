@@ -7,6 +7,7 @@ import { Category } from '../../core/models/referential.models';
 import { ProfessionalCard, ReviewItem } from '../../core/models/professional.models';
 import { ProCardComponent } from '../../shared/components/pro-card.component';
 import { RevealOnScrollDirective } from '../../shared/directives/reveal-on-scroll.directive';
+import { categoryImage } from '../../core/utils/formatters';
 
 interface FeaturedQuote {
   comment: string;
@@ -14,7 +15,6 @@ interface FeaturedQuote {
   rating: number;
   professionalId: number;
   professionalName: string;
-  cityName: string;
 }
 
 @Component({
@@ -313,12 +313,6 @@ interface FeaturedQuote {
     }
     .load-fallback strong { display: block; color: var(--heading); margin-bottom: 0.2rem; }
     .load-fallback p { margin: 0; font-size: 0.9rem; color: var(--muted); }
-    .load-fallback {
-      display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap;
-      padding: 1.25rem 1.4rem;
-    }
-    .load-fallback strong { display: block; color: var(--heading); margin-bottom: 0.2rem; }
-    .load-fallback p { margin: 0; font-size: 0.9rem; color: var(--muted); }
     .cat-skeleton { height: 205px; border-radius: var(--radius); }
     .cat-skeleton.wide { grid-column: span 2; height: 265px; }
     .cat-card {
@@ -449,16 +443,7 @@ export class HomeComponent implements OnInit {
 
   private slideTimer: ReturnType<typeof setInterval> | null = null;
 
-  private readonly categoryPhotos = new Set([
-    'salle',
-    'traiteur',
-    'dj-animation',
-    'photo-video',
-    'decoration',
-    'patisserie',
-    'audiovisuel',
-    'transport'
-  ]);
+  readonly categoryImage = categoryImage;
 
   ngOnInit(): void {
     this.loadCatalog();
@@ -515,8 +500,7 @@ export class HomeComponent implements OnInit {
           author: best.organizerName,
           rating: best.rating,
           professionalId: detail.id,
-          professionalName: detail.businessName,
-          cityName: detail.primaryCityName
+          professionalName: detail.businessName
         });
       },
       error: () => {}
@@ -536,10 +520,6 @@ export class HomeComponent implements OnInit {
   goToSlide(index: number): void {
     this.activeSceneIndex.set(index);
     this.restartCarousel();
-  }
-
-  categoryImage(slug: string): string {
-    return this.categoryPhotos.has(slug) ? `/images/${slug}.jpg` : '/images/hero-fes.jpg';
   }
 
   categoryCount(categoryName: string): number {

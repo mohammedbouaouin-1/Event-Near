@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
+import { formatRoleLabel, getInitials } from '../../../core/utils/formatters';
 
 @Component({
   selector: 'app-profile',
@@ -160,16 +161,10 @@ export class ProfileComponent implements OnInit {
 
   protected readonly initials = computed(() => {
     const u = this.auth.currentUser();
-    if (!u) return 'U';
-    return `${u.firstName?.[0] ?? ''}${u.lastName?.[0] ?? ''}`.toUpperCase();
+    return u ? getInitials(`${u.firstName} ${u.lastName}`, 'U') : 'U';
   });
 
-  protected readonly roleLabel = computed(() => {
-    const role = this.auth.userRole();
-    if (role === 'PROFESSIONAL') return 'Professionnel';
-    if (role === 'ADMIN') return 'Administrateur';
-    return 'Organisateur';
-  });
+  protected readonly roleLabel = computed(() => formatRoleLabel(this.auth.userRole()));
 
   protected readonly profileForm = this.fb.nonNullable.group({
     firstName: ['', [Validators.required]],

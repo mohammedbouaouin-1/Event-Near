@@ -4,6 +4,7 @@ import { Observable } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import {
   Availability,
+  ProStats,
   ProfessionalCard,
   ProfessionalDetail,
   ProfessionalProfilePayload,
@@ -40,24 +41,8 @@ export class ProfessionalService {
     return this.http.get<ProfessionalDetail>(`${this.proUrl}/profile`);
   }
 
-  getMyStats(): Observable<{
-    totalServices: number;
-    receivedQuoteRequests: number;
-    sentProposals: number;
-    confirmedBookings: number;
-    completedBookings: number;
-    averageRating: number;
-    reviewCount: number;
-  }> {
-    return this.http.get<{
-      totalServices: number;
-      receivedQuoteRequests: number;
-      sentProposals: number;
-      confirmedBookings: number;
-      completedBookings: number;
-      averageRating: number;
-      reviewCount: number;
-    }>(`${this.proUrl}/stats`);
+  getMyStats(): Observable<ProStats> {
+    return this.http.get<ProStats>(`${this.proUrl}/stats`);
   }
 
   saveMyProfile(payload: ProfessionalProfilePayload): Observable<ProfessionalDetail> {

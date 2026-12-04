@@ -119,3 +119,14 @@ export interface SearchFilters {
   query?: string | null;
   sortBy?: 'score' | 'rating' | 'price_asc' | 'price_desc';
 }
+
+export interface ProStats {
+  totalServices: number;
+  receivedQuoteRequests: number;
+  sentProposals: number;
+  confirmedBookings: number;
+  completedBookings: number;
+  averageRating: number;
+  reviewCount: number;
+}
+

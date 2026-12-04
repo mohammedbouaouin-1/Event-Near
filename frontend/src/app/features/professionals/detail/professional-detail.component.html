@@ -1,0 +1,716 @@
+@if (loading()) {
+  <div class="container detail-page">
+    <div class="skeleton" style="height: 16px; width: 220px; margin-bottom: 1.25rem"></div>
+    <div class="skeleton" style="height: 38px; width: 340px; margin-bottom: 0.75rem"></div>
+    <div class="skeleton" style="height: 18px; width: 280px; margin-bottom: 1.5rem"></div>
+    <div class="skeleton" style="height: 440px; border-radius: 18px; margin-bottom: 2.25rem"></div>
+    <div class="detail-grid">
+      <div class="skeleton" style="height: 300px; border-radius: 14px"></div>
+      <div class="skeleton" style="height: 340px; border-radius: 18px"></div>
+    </div>
+  </div>
+} @else if (error()) {
+  <div class="container detail-page">
+    <a routerLink="/explore" class="crumb-back">
+      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 18l-6-6 6-6"/></svg>
+      Retour au catalogue
+    </a>
+    <div class="alert-error" style="margin-top: 1rem">{{ error() }}</div>
+  </div>
+} @else if (pro(); as p) {
+  <div class="container detail-page">
+    <div class="page-top">
+      <nav class="breadcrumb" aria-label="Fil d'Ariane">
+        <a routerLink="/explore">Catalogue</a>
+        @if (primaryCategory()) {
+          <span class="crumb-sep" aria-hidden="true">/</span>
+          <a routerLink="/explore" [queryParams]="{ categoryId: primaryCategoryId() }">{{ primaryCategory() }}</a>
+        }
+        <span class="crumb-sep" aria-hidden="true">/</span>
+        <span class="crumb-current">{{ p.businessName }}</span>
+      </nav>
+
+      <div class="top-actions">
+        <button type="button" class="ghost-action" [class.copied]="linkCopied()" (click)="copyShareLink()">
+          @if (linkCopied()) {
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            Lien copié
+          } @else {
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+            Partager
+          }
+        </button>
+        @if (auth.userRole() === 'ORGANIZER') {
+          <button type="button" class="ghost-action" [class.saved]="isFavorite()" (click)="toggleFavorite()">
+            <svg width="15" height="15" viewBox="0 0 24 24" [attr.fill]="isFavorite() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.9" aria-hidden="true">
+              <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+            </svg>
+            {{ isFavorite() ? 'Enregistré' : 'Enregistrer' }}
+          </button>
+        }
+      </div>
+    </div>
+
+    <header class="pro-head">
+      <div class="title-row">
+        <h1>{{ p.businessName }}</h1>
+        @if (p.verificationStatus === 'VERIFIED') {
+          <span class="verified-tag" title="Identité et informations contrôlées par EventNear">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            Vérifié
+          </span>
+        }
+        @if (p.isDemo) {
+          <span class="demo-tag">Démo</span>
+        }
+      </div>
+
+      <div class="sub-meta">
+        @if (primaryCategory()) {
+          <span class="meta-strong">{{ primaryCategory() }}</span>
+          <span class="sep" aria-hidden="true">·</span>
+        }
+        <span class="meta-item">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
+          {{ formatLocation(p.primaryCityName, p.address) }}
+        </span>
+        @if (p.reviewCount > 0) {
+          <span class="sep" aria-hidden="true">·</span>
+          <button type="button" class="meta-rating" (click)="scrollToSection('avis')">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/></svg>
+            <strong>{{ p.averageRating | number:'1.1-1' }}</strong>
+            <span class="rating-link">({{ p.reviewCount }} avis)</span>
+          </button>
+        }
+      </div>
+    </header>
+
+    @if (galleryPhotos().length > 0) {
+      <div class="gallery-shell">
+        <section
+          class="gallery-stage"
+          [class.single]="galleryPhotos().length === 1"
+          [class.duo]="galleryPhotos().length === 2"
+          aria-label="Galerie photos du prestataire"
+        >
+          @for (photo of galleryPhotos().slice(0, 3); track photo.url; let idx = $index) {
+            <button
+              type="button"
+              class="gallery-tile"
+              [class.primary]="idx === 0"
+              (click)="openLightbox(idx)"
+              [attr.aria-label]="'Afficher la photo ' + (idx + 1) + ' sur ' + galleryPhotos().length"
+            >
+              <img
+                [src]="photo.url"
+                [alt]="photo.caption"
+                width="800"
+                height="520"
+                [style.view-transition-name]="idx === 0 ? 'pro-cover-' + p.id : null"
+                [attr.loading]="idx === 0 ? 'eager' : 'lazy'"
+              />
+            </button>
+          }
+        </section>
+
+        <button type="button" class="all-photos-btn" (click)="openLightbox(0)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <circle cx="5" cy="5" r="1.8"/><circle cx="12" cy="5" r="1.8"/><circle cx="19" cy="5" r="1.8"/>
+            <circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/>
+            <circle cx="5" cy="19" r="1.8"/><circle cx="12" cy="19" r="1.8"/><circle cx="19" cy="19" r="1.8"/>
+          </svg>
+          {{ galleryPhotos().length > 1 ? ('Voir les ' + galleryPhotos().length + ' photos') : 'Agrandir' }}
+        </button>
+      </div>
+    }
+
+    <nav class="section-index" aria-label="Navigation dans la fiche">
+      <button type="button" (click)="scrollToSection('presentation')">Présentation</button>
+      <button type="button" (click)="scrollToSection('prestations')">
+        Prestations <span class="idx-count">{{ p.services.length }}</span>
+      </button>
+      <button type="button" (click)="scrollToSection('disponibilites')">Disponibilités</button>
+      <button type="button" (click)="scrollToSection('avis')">
+        Avis
+        @if (p.reviewCount > 0) {
+          <span class="idx-count">{{ p.reviewCount }}</span>
+        }
+      </button>
+    </nav>
+
+    <div class="detail-grid">
+      <div class="main-col">
+        <section class="section-block" id="presentation">
+          <h2>Présentation</h2>
+          @if (p.description) {
+            <p class="lead-desc">{{ p.description }}</p>
+          } @else {
+            <p class="muted">Aucune description renseignée pour le moment.</p>
+          }
+
+          <dl class="facts-grid">
+            <div class="fact-col">
+              <dt>Adresse</dt>
+              <dd>{{ formatLocation(p.primaryCityName, p.address) }}</dd>
+            </div>
+
+            <div class="fact-col">
+              <dt>Zones d'intervention</dt>
+              <dd class="areas-list">
+                <span class="area-item">
+                  <strong>{{ p.primaryCityName }}</strong>
+                  <span class="area-fee">inclus</span>
+                </span>
+                @for (area of p.areas; track area.cityId) {
+                  <span class="area-item">
+                    <strong>{{ area.cityName }}</strong>
+                    @if (area.travelFee) {
+                      <span class="area-fee">+{{ area.travelFee | number:'1.0-0' }} DH</span>
+                    }
+                  </span>
+                }
+              </dd>
+            </div>
+
+            <div class="fact-col">
+              <dt>Contact direct</dt>
+              <dd class="contact-links">
+                @if (p.phone) {
+                  <a [href]="'tel:' + p.phone">{{ formatPhone(p.phone) }}</a>
+                }
+                @if (p.instagramHandle) {
+                  <a [href]="instagramUrl(p.instagramHandle)" target="_blank" rel="noopener">{{ p.instagramHandle }}</a>
+                }
+                @if (p.websiteUrl) {
+                  <a [href]="p.websiteUrl" target="_blank" rel="noopener">Site officiel</a>
+                }
+                @if (!p.phone && !p.instagramHandle && !p.websiteUrl) {
+                  <span class="muted">Messagerie EventNear</span>
+                }
+              </dd>
+            </div>
+          </dl>
+        </section>
+
+        <section class="section-block" id="prestations">
+          <div class="sec-head">
+            <h2>Prestations et tarifs</h2>
+            <span class="sec-meta">{{ p.services.length }} {{ p.services.length > 1 ? 'offres disponibles' : 'offre disponible' }}</span>
+          </div>
+
+          <div class="offers-list">
+            @for (service of orderedServices(); track service.id) {
+              <article class="card offer-card" [class.selected]="selectedOfferId() === '' + service.id">
+                <div class="offer-head">
+                  <div>
+                    <span class="offer-cat">{{ service.categoryName }}</span>
+                    <h3>{{ service.title }}</h3>
+                  </div>
+                  <div class="offer-price">
+                    <strong>{{ formatPriceMain(service.priceType, service.minPrice, service.maxPrice) }}</strong>
+                    <span>{{ formatPriceType(service.priceType) }}</span>
+                  </div>
+                </div>
+
+                @if (extractIncludedItems(service.description); as items) {
+                  @if (items.length > 0) {
+                    <ul class="included-list">
+                      @for (item of items; track item) {
+                        <li>
+                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                          <span>{{ item }}</span>
+                        </li>
+                      }
+                    </ul>
+                  } @else if (service.description) {
+                    <p class="offer-desc">{{ service.description }}</p>
+                  }
+                }
+
+                @if (service.priceType === 'PER_GUEST' && service.minPrice) {
+                  <div class="budget-ref">
+                    <span class="budget-ref-label">Repère estimatif</span>
+                    <span>100 invités : <strong>{{ service.maxPrice ? 'dès ' : '' }}{{ formatAmount(service.minPrice * 100) }} DH</strong></span>
+                    <span class="sep" aria-hidden="true">·</span>
+                    <span>200 invités : <strong>{{ service.maxPrice ? 'dès ' : '' }}{{ formatAmount(service.minPrice * 200) }} DH</strong></span>
+                  </div>
+                }
+
+                @if (p.services.length > 1 && service.images.length > 0) {
+                  <div class="offer-thumbs">
+                    @for (img of service.images.slice(0, 3); track img.id) {
+                      <button type="button" class="offer-thumb" (click)="openLightboxByUrl(resolveImg(img.imageUrl))" [attr.aria-label]="'Voir un aperçu de ' + service.title">
+                        <img [src]="resolveImg(img.imageUrl)" [alt]="service.title" width="72" height="54" loading="lazy" />
+                      </button>
+                    }
+                  </div>
+                }
+
+                <div class="offer-foot">
+                  <span class="updated">Tarif actualisé le {{ service.priceUpdatedAt | date:'dd/MM/yyyy' }}</span>
+                  <button
+                    type="button"
+                    class="btn btn-sm"
+                    [class.btn-accent]="selectedOfferId() === '' + service.id"
+                    [class.btn-outline]="selectedOfferId() !== '' + service.id"
+                    (click)="pickServiceForQuote(service)"
+                  >
+                    @if (selectedOfferId() === '' + service.id) {
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+                      Offre sélectionnée
+                    } @else {
+                      Choisir cette offre
+                    }
+                  </button>
+                </div>
+              </article>
+            } @empty {
+              <p class="muted">Aucune prestation publiée pour le moment.</p>
+            }
+          </div>
+
+          @if (estimatorTargetOffer(); as estOffer) {
+            <div class="card estimator-box">
+              <div class="est-head">
+                <div>
+                  <span class="est-kicker">Simulateur rapide</span>
+                  <h3>{{ estOffer.title }}</h3>
+                </div>
+                <strong class="est-total">{{ estimatorTotalLabel() }}</strong>
+              </div>
+
+              <div class="est-controls">
+                @if (estOffer.priceType === 'PER_GUEST') {
+                  <div class="est-field">
+                    <div class="est-label-row">
+                      <label for="est-guests">Nombre d'invités</label>
+                      <strong>{{ estimatorGuests() }}</strong>
+                    </div>
+                    <input
+                      id="est-guests"
+                      type="range"
+                      class="est-range"
+                      min="30"
+                      max="500"
+                      step="10"
+                      [value]="estimatorGuests()"
+                      (input)="onEstimatorGuestsInput($event)"
+                    />
+                  </div>
+                }
+
+                @if (p.areas.length > 0) {
+                  <div class="est-field">
+                    <label for="est-city">Ville de réception</label>
+                    <select
+                      id="est-city"
+                      class="form-control est-select"
+                      [ngModel]="estimatorCityId()"
+                      (ngModelChange)="estimatorCityId.set(+$event)"
+                    >
+                      <option [value]="p.primaryCityId">{{ p.primaryCityName }} (déplacement inclus)</option>
+                      @for (area of p.areas; track area.cityId) {
+                        <option [value]="area.cityId">
+                          {{ area.cityName }} ({{ area.travelFee ? '+' + formatAmount(area.travelFee) + ' DH' : 'inclus' }})
+                        </option>
+                      }
+                    </select>
+                  </div>
+                }
+              </div>
+
+              <div class="est-foot">
+                <span class="muted">
+                  Estimation indicative{{ estimatorTravelFee() > 0 ? ' incluant ' + formatAmount(estimatorTravelFee()) + ' DH de déplacement' : '' }}.
+                </span>
+                @if (auth.userRole() === 'ORGANIZER') {
+                  <button type="button" class="btn btn-outline btn-sm" (click)="applyEstimateToQuote()">
+                    Appliquer au devis
+                  </button>
+                }
+              </div>
+            </div>
+          }
+        </section>
+
+        <section class="section-block" id="disponibilites">
+          <div class="sec-head">
+            <h2>Disponibilités</h2>
+            <span class="sec-meta">
+              {{ p.upcomingUnavailableDates.length === 0 ? 'Agenda ouvert' : (p.upcomingUnavailableDates.length + (p.upcomingUnavailableDates.length > 1 ? ' dates indisponibles à venir' : ' date indisponible à venir')) }}
+            </span>
+          </div>
+
+          <div class="avail-layout">
+            <div class="card cal-box">
+              <div class="cal-head">
+                <button type="button" class="cal-nav" (click)="shiftMonth(-1)" aria-label="Mois précédent">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+                </button>
+                <div class="cal-title-wrap">
+                  <strong class="cal-month">{{ calendarMonthLabel() }}</strong>
+                  @if (!isCurrentMonth()) {
+                    <button type="button" class="cal-today-btn" (click)="resetToCurrentMonth()">Aujourd'hui</button>
+                  }
+                </div>
+                <button type="button" class="cal-nav" (click)="shiftMonth(1)" aria-label="Mois suivant">
+                  <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                </button>
+              </div>
+
+              <div class="cal-weekdays">
+                @for (wd of weekdays; track wd) { <span>{{ wd }}</span> }
+              </div>
+
+              <div class="cal-grid">
+                @for (pad of calendarLeadingPads(); track pad) { <span aria-hidden="true"></span> }
+                @for (cell of calendarDays(); track cell.iso) {
+                  <button
+                    type="button"
+                    class="cal-day"
+                    [class.past]="cell.isPast"
+                    [class.today]="cell.isToday"
+                    [class.booked]="cell.unavailableStatus === 'BOOKED'"
+                    [class.blocked]="cell.unavailableStatus === 'BLOCKED_MANUAL'"
+                    [class.selected]="selectedCalendarDate() === cell.iso"
+                    [disabled]="cell.isPast || cell.unavailableStatus !== null"
+                    [attr.title]="cellTooltip(cell)"
+                    (click)="selectCalendarDay(cell.iso)"
+                  >
+                    {{ cell.day }}
+                  </button>
+                }
+              </div>
+            </div>
+
+            <div class="avail-notes">
+              <div class="legend-row">
+                <span><i class="dot free"></i>Disponible</span>
+                <span><i class="dot booked"></i>Réservée</span>
+                <span><i class="dot blocked"></i>Bloquée</span>
+              </div>
+
+              @if (p.upcomingUnavailableDates.length > 0) {
+                <div class="busy-block">
+                  <span class="busy-title">Prochaines dates indisponibles</span>
+                  <ul class="busy-list">
+                    @for (d of p.upcomingUnavailableDates.slice(0, 5); track d.id) {
+                      <li>
+                        <span class="busy-date">{{ formatShortDate(d.unavailableDate) }}</span>
+                        <span class="busy-status" [class.is-booked]="d.status === 'BOOKED'">
+                          {{ d.status === 'BOOKED' ? 'Réservée' : 'Bloquée' }}
+                        </span>
+                      </li>
+                    }
+                  </ul>
+                </div>
+              } @else {
+                <p class="muted" style="margin: 0">
+                  Aucune indisponibilité signalée sur les prochaines semaines. La date est verrouillée automatiquement dès la confirmation d'une réservation.
+                </p>
+              }
+
+              @if (selectedCalendarDate(); as dt) {
+                <div class="picked-note">
+                  <div>
+                    <span class="picked-label">Date repérée</span>
+                    <strong>{{ formatLongDate(dt) }}</strong>
+                  </div>
+                  <div class="picked-actions">
+                    <button type="button" class="link-btn" (click)="useSelectedDateForQuote()">Appliquer au devis</button>
+                    <button type="button" class="link-btn muted-link" (click)="selectedCalendarDate.set(null)">Effacer</button>
+                  </div>
+                </div>
+              } @else {
+                <p class="cal-hint">Cliquez sur une date disponible pour la pré-remplir dans votre demande de devis.</p>
+              }
+            </div>
+          </div>
+        </section>
+
+        <section class="section-block" id="avis">
+          <div class="sec-head">
+            <h2>Avis clients</h2>
+            @if (p.reviewCount > 0) {
+              <span class="sec-meta">{{ p.reviewCount }} {{ p.reviewCount > 1 ? 'évaluations vérifiées' : 'évaluation vérifiée' }}</span>
+            }
+          </div>
+
+          @if (p.reviewCount > 0 || p.reviews.length > 0) {
+            <div class="rating-summary">
+              <div class="rating-hero">
+                <strong class="rating-big">{{ p.averageRating | number:'1.1-1' }}</strong>
+                <div>
+                  <div class="stars-row" [attr.aria-label]="'Note de ' + p.averageRating + ' sur 5'">
+                    @for (n of starScale; track n) {
+                      <svg width="15" height="15" viewBox="0 0 24 24" [attr.fill]="n <= roundedRating() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                        <path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/>
+                      </svg>
+                    }
+                  </div>
+                  <span class="rating-sub">
+                    Sur {{ p.reviewCount }} {{ p.reviewCount > 1 ? 'prestations vérifiées' : 'prestation vérifiée' }}
+                  </span>
+                </div>
+              </div>
+
+              @if (p.reviews.length > 0) {
+                <div class="rating-bars" aria-label="Répartition des notes">
+                  @for (bar of ratingDistribution(); track bar.stars) {
+                    <div class="rbar-row">
+                      <span class="rbar-label">{{ bar.stars }}</span>
+                      <div class="rbar-track">
+                        <div class="rbar-fill" [style.width.%]="bar.percent"></div>
+                      </div>
+                      <span class="rbar-count">{{ bar.count }}</span>
+                    </div>
+                  }
+                </div>
+              }
+            </div>
+          }
+
+          @if (p.reviews.length > 0) {
+            <div class="reviews-list">
+              @for (rev of p.reviews; track rev.id; let idx = $index) {
+                <article class="card review-card" [class.featured]="idx === 0">
+                  <div class="review-head">
+                    <div class="reviewer">
+                      <span class="rev-avatar" aria-hidden="true">{{ initialsOf(rev.organizerName) }}</span>
+                      <div>
+                        <strong>{{ rev.organizerName }}</strong>
+                        <span class="updated" style="display: block">{{ formatReviewMonth(rev.createdAt) }}</span>
+                      </div>
+                    </div>
+                    <span class="rev-score" [attr.aria-label]="rev.rating + ' sur 5'">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/></svg>
+                      {{ rev.rating }},0
+                    </span>
+                  </div>
+                  @if (rev.comment) {
+                    <p class="review-text">{{ rev.comment }}</p>
+                  }
+                </article>
+              }
+            </div>
+            <p class="trust-footnote">
+              Les avis sont publiés exclusivement par des organisateurs ayant finalisé une prestation sur EventNear.
+            </p>
+          } @else {
+            <p class="muted" style="margin: 0">
+              @if (p.reviewCount > 0) {
+                Les évaluations détaillées sont publiées exclusivement après une réservation finalisée sur EventNear.
+              } @else {
+                Aucun avis publié pour le moment. Les évaluations sont réservées aux organisateurs ayant finalisé une prestation.
+              }
+            </p>
+          }
+        </section>
+      </div>
+
+      <aside class="side-col" id="quote-panel">
+        <div class="card quote-card">
+          <div class="quote-head">
+            <div class="quote-head-top">
+              <span class="quote-label">Tarif indicatif</span>
+              @if (p.verificationStatus === 'VERIFIED') {
+                <span class="quote-verified">Profil vérifié</span>
+              }
+            </div>
+            <strong class="quote-price">{{ activePriceLabel() }}</strong>
+          </div>
+
+          @if (selectedOffer() || selectedCalendarDate()) {
+            <div class="selection-recap">
+              <div class="recap-lines">
+                @if (selectedOffer(); as off) {
+                  <span>Offre : <strong>{{ off.title }}</strong></span>
+                }
+                @if (selectedCalendarDate(); as dt) {
+                  <span>Date : <strong>{{ formatIsoDate(dt) }}</strong></span>
+                }
+              </div>
+              <button type="button" class="recap-clear" (click)="clearQuoteSelection()" aria-label="Réinitialiser la sélection">Effacer</button>
+            </div>
+          }
+
+          @if (auth.userRole() === 'ORGANIZER') {
+            @if (myEvents().length === 0) {
+              <p class="muted quote-copy">Créez d'abord un événement dans votre espace pour demander un devis personnalisé en dirhams.</p>
+              <a routerLink="/organizer" class="btn btn-accent full-width">Créer un événement</a>
+            } @else {
+              <div class="quote-form">
+                <div class="form-group">
+                  <label for="q-event">Événement *</label>
+                  <select id="q-event" class="form-control" [ngModel]="selectedEventId()" (ngModelChange)="onSelectEvent($event)">
+                    <option value="">Sélectionner un événement</option>
+                    @for (ev of myEvents(); track ev.id) {
+                      <option [value]="ev.id">{{ ev.title }} ({{ ev.eventDate | date:'dd/MM/yyyy' }})</option>
+                    }
+                  </select>
+                  @if (selectedEventDateConflict(); as conflict) {
+                    <p class="date-conflict" role="alert">
+                      Ce prestataire est déjà {{ conflict === 'BOOKED' ? 'réservé' : 'indisponible' }} à la date de votre événement.
+                    </p>
+                  }
+                </div>
+
+                @if (selectedEventServices().length > 0) {
+                  <div class="form-group">
+                    <label for="q-srv">Besoin concerné *</label>
+                    <select id="q-srv" class="form-control" [(ngModel)]="selectedEventServiceId">
+                      <option value="">Sélectionner un besoin</option>
+                      @for (srv of selectedEventServices(); track srv.id) {
+                        <option [value]="srv.id" [disabled]="srv.status === 'CONFIRMED'">
+                          {{ srv.categoryName }}{{ srv.status === 'CONFIRMED' ? ' (déjà confirmé)' : '' }}
+                        </option>
+                      }
+                    </select>
+                  </div>
+                }
+
+                @if (orderedServices().length > 0) {
+                  <div class="form-group">
+                    <label for="q-pro-srv">Prestation</label>
+                    <select id="q-pro-srv" class="form-control" [ngModel]="selectedOfferId()" (ngModelChange)="onSelectOfferDropdown($event)">
+                      <option value="">Toutes prestations</option>
+                      @for (srv of orderedServices(); track srv.id) {
+                        <option [value]="srv.id">{{ srv.title }}</option>
+                      }
+                    </select>
+                  </div>
+                }
+
+                <div class="form-group">
+                  <label for="q-budget">Budget indicatif (DH)</label>
+                  <input id="q-budget" type="number" class="form-control" [(ngModel)]="budgetHint" min="0" placeholder="ex. 12 000" />
+                </div>
+
+                <div class="form-group">
+                  <label for="q-msg">Message</label>
+                  <textarea id="q-msg" rows="3" class="form-control" [(ngModel)]="quoteMessage" placeholder="Précisez la date, le nombre d'invités et vos attentes..."></textarea>
+                </div>
+
+                <button type="button" class="btn btn-accent full-width" [disabled]="submittingQuote()" (click)="sendQuoteRequest()">
+                  {{ submittingQuote() ? 'Envoi en cours...' : 'Envoyer la demande de devis' }}
+                </button>
+              </div>
+            }
+          } @else if (!auth.isAuthenticated()) {
+            <p class="muted quote-copy">
+              Connectez-vous avec un compte organisateur pour recevoir un devis détaillé en dirhams et comparer vos propositions.
+            </p>
+            <div class="quote-actions">
+              <a routerLink="/login" [queryParams]="{ returnUrl: '/professionals/' + p.id }" class="btn btn-accent full-width">Demander un devis</a>
+              <a routerLink="/register" class="btn btn-outline full-width">Créer un compte</a>
+            </div>
+          } @else {
+            <p class="muted quote-copy">
+              Les demandes de devis sont réservées aux comptes organisateurs.
+            </p>
+          }
+
+          @if (p.phone || p.instagramHandle) {
+            <div class="direct-box">
+              <span class="direct-label">Contact direct</span>
+              <div class="direct-links">
+                @if (p.phone) {
+                  <a [href]="'tel:' + p.phone" class="direct-item">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/></svg>
+                    <span>{{ formatPhone(p.phone) }}</span>
+                  </a>
+                }
+                @if (p.instagramHandle) {
+                  <a [href]="instagramUrl(p.instagramHandle)" target="_blank" rel="noopener" class="direct-item">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
+                    <span>{{ p.instagramHandle }}</span>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+
+          <ul class="trust-list">
+            <li>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              Demande gratuite et sans engagement
+            </li>
+            <li>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              Tarifs transparents en dirhams (DH)
+            </li>
+            <li>
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+              Échange direct avec le prestataire
+            </li>
+          </ul>
+        </div>
+      </aside>
+    </div>
+
+    @if (relatedPros().length > 0) {
+      <section class="related-block">
+        <div class="sec-head">
+          <h2>Autres prestataires à {{ p.primaryCityName }}</h2>
+          <a routerLink="/explore" [queryParams]="{ cityId: p.primaryCityId }" class="see-all">Voir tout le catalogue</a>
+        </div>
+        <div class="related-grid">
+          @for (item of relatedPros(); track item.id) {
+            <app-pro-card [pro]="item" [compact]="true" />
+          }
+        </div>
+      </section>
+    }
+  </div>
+
+  <div class="mobile-cta-bar" aria-label="Action rapide">
+    <div class="mobile-cta-price">
+      <span>Tarif indicatif</span>
+      <strong>{{ activePriceLabel() }}</strong>
+    </div>
+    <button type="button" class="btn btn-accent btn-sm" (click)="scrollToSection('quote-panel')">
+      Demander un devis
+    </button>
+  </div>
+
+  @if (lightboxIndex() !== null && galleryPhotos().length > 0) {
+    <div class="lightbox" role="dialog" aria-modal="true" aria-label="Galerie photos" (click)="closeLightbox()">
+      <div class="lb-topbar" (click)="$event.stopPropagation()">
+        <span class="lb-brand">{{ p.businessName }}</span>
+        <span class="lb-counter">{{ lightboxIndex()! + 1 }} / {{ galleryPhotos().length }}</span>
+        <button type="button" class="lb-close" aria-label="Fermer la galerie" (click)="closeLightbox()">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      @if (galleryPhotos().length > 1) {
+        <button type="button" class="lb-nav prev" aria-label="Photo précédente" (click)="$event.stopPropagation(); prevLightbox()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 18-6-6 6-6"/></svg>
+        </button>
+      }
+
+      <div class="lb-center" (click)="$event.stopPropagation()">
+        <figure class="lb-figure">
+          <img [src]="galleryPhotos()[lightboxIndex()!].url" [alt]="galleryPhotos()[lightboxIndex()!].caption" />
+          <figcaption>{{ galleryPhotos()[lightboxIndex()!].caption }}</figcaption>
+        </figure>
+
+        @if (galleryPhotos().length > 1) {
+          <div class="lb-strip">
+            @for (photo of galleryPhotos(); track photo.url; let idx = $index) {
+              <button type="button" class="lb-thumb" [class.active]="lightboxIndex() === idx" (click)="openLightbox(idx)">
+                <img [src]="photo.url" [alt]="photo.caption" />
+              </button>
+            }
+          </div>
+        }
+      </div>
+
+      @if (galleryPhotos().length > 1) {
+        <button type="button" class="lb-nav next" aria-label="Photo suivante" (click)="$event.stopPropagation(); nextLightbox()">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        </button>
+      }
+    </div>
+  }
+}

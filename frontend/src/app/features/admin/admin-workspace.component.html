@@ -1,0 +1,691 @@
+<div class="container admin-wrap">
+  <header class="ws-head">
+    <div class="ws-title-block">
+      <div class="eyebrow-row">
+        <span class="eyebrow">Administration</span>
+        <span class="live-pill">
+          <span class="live-dot" aria-hidden="true"></span>
+          {{ verifiedCount() }}/{{ professionals().length }} pros vérifiés
+        </span>
+      </div>
+      <h1>Centre de pilotage EventNear</h1>
+      <p class="ws-sub">Validation des prestataires, référentiels géographiques et modération en direct.</p>
+    </div>
+
+    <div class="ws-head-right">
+      <button
+        type="button"
+        class="btn btn-outline btn-sm refresh-btn"
+        (click)="refreshAll()"
+        [disabled]="loading()"
+        aria-label="Actualiser les données"
+      >
+        <app-icon name="refresh" [size]="15" />
+        {{ loading() ? 'Actualisation...' : 'Actualiser' }}
+      </button>
+    </div>
+  </header>
+
+  <div class="tabs-row">
+    <div class="tabs-bar" role="tablist" aria-label="Sections administration">
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeTab() === 'overview'"
+        [attr.aria-selected]="activeTab() === 'overview'"
+        (click)="activeTab.set('overview')"
+      >
+        <app-icon name="sparkles" [size]="15" />
+        Vue d'ensemble
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeTab() === 'professionals'"
+        [attr.aria-selected]="activeTab() === 'professionals'"
+        (click)="activeTab.set('professionals')"
+      >
+        <app-icon name="shield" [size]="15" />
+        Professionnels
+        @if (pendingCount() > 0) {
+          <span class="tab-count pending">{{ pendingCount() }} en attente</span>
+        } @else {
+          <span class="tab-count">{{ professionals().length }}</span>
+        }
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeTab() === 'referentials'"
+        [attr.aria-selected]="activeTab() === 'referentials'"
+        (click)="activeTab.set('referentials')"
+      >
+        <app-icon name="map-pin" [size]="15" />
+        Référentiels
+      </button>
+      <button
+        type="button"
+        role="tab"
+        class="tab-btn"
+        [class.active]="activeTab() === 'moderation'"
+        [attr.aria-selected]="activeTab() === 'moderation'"
+        (click)="activeTab.set('moderation')"
+      >
+        <app-icon name="users" [size]="15" />
+        Avis & Utilisateurs
+        <span class="tab-count">{{ reviews().length }}</span>
+      </button>
+    </div>
+  </div>
+
+  @if (activeTab() === 'overview') {
+    @if (pendingPros().length > 0) {
+      <section class="card priority-banner" aria-label="Validations en attente">
+        <div class="priority-head">
+          <div class="priority-title">
+            <span class="priority-dot" aria-hidden="true"></span>
+            <div>
+              <h2>
+                {{ pendingPros().length }}
+                {{ pendingPros().length > 1 ? 'profils prestataires attendent votre validation' : 'profil prestataire attend votre validation' }}
+              </h2>
+              <p class="muted">Vérifiez leur fiche publique avant de leur attribuer le badge Vérifié.</p>
+            </div>
+          </div>
+          <button type="button" class="btn btn-outline btn-sm" (click)="openPendingProfessionals()">
+            Voir toute la file
+          </button>
+        </div>
+
+        <div class="priority-list">
+          @for (p of pendingPros().slice(0, 3); track p.id) {
+            <div class="priority-item">
+              <div class="identity-cell">
+                <span class="avatar-circle amber">{{ initials(p.businessName) }}</span>
+                <div>
+                  <a [routerLink]="['/professionals', p.id]" class="pro-link">{{ p.businessName }}</a>
+                  <span class="cell-sub">{{ p.primaryCityName }} · {{ p.ownerName }}</span>
+                </div>
+              </div>
+              <div class="btn-row">
+                <a [routerLink]="['/professionals', p.id]" class="btn btn-outline btn-sm">Consulter</a>
+                <button type="button" class="btn btn-accent btn-sm" (click)="verifyPro(p.id, 'VERIFIED')">
+                  Valider
+                </button>
+                <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="askRejectPro(p)">
+                  Rejeter
+                </button>
+              </div>
+            </div>
+          }
+        </div>
+      </section>
+    }
+
+    @if (stats(); as s) {
+      <div class="kpi-grid">
+        <app-kpi-card label="Utilisateurs inscrits" [value]="s.totalUsers" tone="navy" [hint]="s.totalOrganizers + ' organisateurs · ' + s.totalProfessionals + ' pros'" />
+        <app-kpi-card label="Profils vérifiés" [value]="s.verifiedProfessionals + ' / ' + s.totalProfessionals" tone="teal" [hint]="s.pendingProfessionals + ' en attente de revue'" />
+        <app-kpi-card label="Événements créés" [value]="s.totalEvents" tone="navy" [hint]="s.confirmedBookings + ' / ' + s.totalBookings + ' réservations confirmées'" />
+        <app-kpi-card label="Avis publiés" [value]="s.totalReviews" tone="amber" [hint]="publishedReviewsCount() + ' visibles sur la plateforme'" />
+      </div>
+
+      <div class="overview-split">
+        <section class="card panel">
+          <div class="panel-head compact">
+            <div>
+              <h2>Santé du catalogue</h2>
+              <p class="muted">Indicateurs calculés en direct sur la base EventNear.</p>
+            </div>
+          </div>
+
+          <div class="meter-stack">
+            <div class="meter-block">
+              <div class="meter-top">
+                <span>Taux de vérification prestataires</span>
+                <strong>{{ verificationRate() }} %</strong>
+              </div>
+              <div class="meter-track" role="progressbar" [attr.aria-valuenow]="verificationRate()" aria-valuemin="0" aria-valuemax="100">
+                <div class="meter-fill teal" [style.width.%]="verificationRate()"></div>
+              </div>
+              <div class="meter-legend">
+                <span><i class="dot teal"></i>{{ s.verifiedProfessionals }} vérifiés</span>
+                <span><i class="dot amber"></i>{{ s.pendingProfessionals }} en attente</span>
+                <span><i class="dot muted-dot"></i>{{ rejectedCount() }} rejetés</span>
+              </div>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-top">
+                <span>Réservations confirmées</span>
+                <strong>{{ bookingConfirmRate() }} %</strong>
+              </div>
+              <div class="meter-track" role="progressbar" [attr.aria-valuenow]="bookingConfirmRate()" aria-valuemin="0" aria-valuemax="100">
+                <div class="meter-fill navy" [style.width.%]="bookingConfirmRate()"></div>
+              </div>
+              <div class="meter-legend">
+                <span>{{ s.confirmedBookings }} confirmées sur {{ s.totalBookings }} au total</span>
+              </div>
+            </div>
+
+            <div class="meter-block">
+              <div class="meter-top">
+                <span>Répartition de la communauté</span>
+                <strong>{{ s.totalOrganizers + s.totalProfessionals }} membres</strong>
+              </div>
+              <div class="meter-track">
+                <div class="meter-fill teal" [style.width.%]="organizerShare()"></div>
+                <div class="meter-fill sand" [style.width.%]="proShare()"></div>
+              </div>
+              <div class="meter-legend">
+                <span><i class="dot teal"></i>{{ s.totalOrganizers }} organisateurs ({{ organizerShare() }} %)</span>
+                <span><i class="dot sand"></i>{{ s.totalProfessionals }} professionnels ({{ proShare() }} %)</span>
+                @if (adminAccountsCount() > 0) {
+                  <span><i class="dot muted-dot"></i>{{ adminAccountsCount() }} admin</span>
+                }
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section class="card panel">
+          <div class="panel-head compact">
+            <div>
+              <h2>Derniers avis clients</h2>
+              <p class="muted">Aperçu rapide des retours vérifiés.</p>
+            </div>
+            <button type="button" class="link-btn" (click)="activeTab.set('moderation')">
+              Modérer tout
+            </button>
+          </div>
+
+          @if (reviews().length > 0) {
+            <div class="mini-reviews">
+              @for (r of reviews().slice(0, 3); track r.id) {
+                <div class="mini-review">
+                  <div class="mini-review-head">
+                    <a [routerLink]="['/professionals', r.professionalId]" class="pro-link">{{ r.professionalName }}</a>
+                    <span class="star-pill">
+                      <app-icon name="star" [size]="12" />
+                      {{ r.rating }}/5
+                    </span>
+                  </div>
+                  @if (r.comment) {
+                    <p class="mini-review-text">{{ r.comment }}</p>
+                  }
+                  <span class="cell-sub">{{ r.organizerName }} · {{ r.createdAt | date:'dd/MM/yyyy' }}</span>
+                </div>
+              }
+            </div>
+          } @else {
+            <app-empty-state
+              icon="star"
+              title="Aucun avis enregistré"
+              description="Les avis laissés par les organisateurs apparaîtront ici dès qu'une prestation sera terminée."
+            />
+          }
+        </section>
+      </div>
+    } @else {
+      <div class="kpi-grid" aria-busy="true">
+        @for (i of [1, 2, 3, 4]; track i) {
+          <div class="card skeleton-kpi">
+            <div class="skeleton" style="height: 12px; width: 48%"></div>
+            <div class="skeleton" style="height: 28px; width: 36%"></div>
+            <div class="skeleton" style="height: 11px; width: 65%"></div>
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (activeTab() === 'professionals') {
+    <section class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>Validation des profils professionnels</h2>
+          <p class="muted">{{ filteredProfessionals().length }} profil(s) affiché(s) sur {{ professionals().length }}</p>
+        </div>
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <app-icon name="search" [size]="15" class="search-ico" />
+            <input
+              type="search"
+              class="form-control search-input"
+              [ngModel]="proQuery()"
+              (ngModelChange)="proQuery.set($event)"
+              placeholder="Nom, propriétaire, ville..."
+              aria-label="Rechercher un prestataire"
+            />
+          </div>
+          <div class="pill-group" role="group" aria-label="Filtrer par statut">
+            <button type="button" class="filter-pill" [class.active]="proStatusFilter() === 'ALL'" (click)="proStatusFilter.set('ALL')">
+              Tous <span class="pill-num">{{ professionals().length }}</span>
+            </button>
+            <button type="button" class="filter-pill" [class.active]="proStatusFilter() === 'PENDING'" (click)="proStatusFilter.set('PENDING')">
+              En attente <span class="pill-num">{{ pendingCount() }}</span>
+            </button>
+            <button type="button" class="filter-pill" [class.active]="proStatusFilter() === 'VERIFIED'" (click)="proStatusFilter.set('VERIFIED')">
+              Vérifiés <span class="pill-num">{{ verifiedCount() }}</span>
+            </button>
+            <button type="button" class="filter-pill" [class.active]="proStatusFilter() === 'REJECTED'" (click)="proStatusFilter.set('REJECTED')">
+              Rejetés <span class="pill-num">{{ rejectedCount() }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      @if (filteredProfessionals().length > 0) {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Prestataire</th>
+                <th>Ville</th>
+                <th>Statut</th>
+                <th>Note</th>
+                <th class="col-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (p of filteredProfessionals(); track p.id) {
+                <tr>
+                  <td>
+                    <div class="identity-cell">
+                      <span
+                        class="avatar-circle"
+                        [class.teal]="p.verificationStatus === 'VERIFIED'"
+                        [class.amber]="p.verificationStatus === 'PENDING'"
+                        [class.danger]="p.verificationStatus === 'REJECTED'"
+                      >
+                        {{ initials(p.businessName) }}
+                      </span>
+                      <div>
+                        <a [routerLink]="['/professionals', p.id]" class="pro-link">{{ p.businessName }}</a>
+                        <span class="cell-sub">{{ p.ownerName }} · {{ p.ownerEmail }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span class="city-chip">{{ p.primaryCityName }}</span>
+                  </td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.badge-teal]="p.verificationStatus === 'VERIFIED'"
+                      [class.badge-amber]="p.verificationStatus === 'PENDING'"
+                      [class.badge-danger]="p.verificationStatus === 'REJECTED'"
+                    >
+                      {{ formatVerificationStatus(p.verificationStatus) }}
+                    </span>
+                  </td>
+                  <td class="num-cell">
+                    @if (p.reviewCount > 0) {
+                      <span class="star-inline">
+                        <app-icon name="star" [size]="13" />
+                        <strong>{{ p.averageRating | number:'1.1-1' }}</strong>
+                        <span class="muted">({{ p.reviewCount }})</span>
+                      </span>
+                    } @else {
+                      <span class="muted">Aucun avis</span>
+                    }
+                  </td>
+                  <td class="col-right">
+                    <div class="btn-row end">
+                      <a [routerLink]="['/professionals', p.id]" class="btn btn-outline btn-sm">Fiche</a>
+                      @if (p.verificationStatus !== 'VERIFIED') {
+                        <button type="button" class="btn btn-accent btn-sm" (click)="verifyPro(p.id, 'VERIFIED')">Valider</button>
+                      }
+                      @if (p.verificationStatus !== 'REJECTED') {
+                        <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="askRejectPro(p)">Rejeter</button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state
+          icon="search"
+          title="Aucun profil trouvé"
+          description="Aucun prestataire ne correspond à votre recherche ou au statut sélectionné."
+        >
+          <button type="button" class="btn btn-outline btn-sm" (click)="resetProFilters()">Réinitialiser les filtres</button>
+        </app-empty-state>
+      }
+    </section>
+  }
+
+  @if (activeTab() === 'referentials') {
+    <div class="ref-grid">
+      <section class="card panel">
+        <div class="ref-head">
+          <div class="ref-title">
+            <span class="ref-icon"><app-icon name="map-pin" [size]="16" /></span>
+            <div>
+              <h2>Villes</h2>
+              <p class="muted">{{ activeCitiesCount() }} active(s) sur {{ cities().length }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="inline-form">
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="newCityName"
+            (keyup.enter)="addCity()"
+            placeholder="Ex. Agadir, Oujda..."
+            aria-label="Nouvelle ville"
+          />
+          <button type="button" class="btn btn-accent btn-sm" [disabled]="!newCityName.trim()" (click)="addCity()">Ajouter</button>
+        </div>
+        <div class="ref-list">
+          @for (c of cities(); track c.id) {
+            <div class="ref-row" [class.inactive]="!c.active">
+              <div>
+                <span class="ref-name">{{ c.name }}</span>
+                <span class="ref-state">{{ c.active ? 'Visible' : 'Masquée' }}</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                class="switch-btn"
+                [class.on]="c.active"
+                [attr.aria-checked]="c.active"
+                [attr.aria-label]="(c.active ? 'Désactiver ' : 'Activer ') + c.name"
+                (click)="toggleCity(c.id)"
+              >
+                <span class="switch-thumb"></span>
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="card panel">
+        <div class="ref-head">
+          <div class="ref-title">
+            <span class="ref-icon"><app-icon name="sparkles" [size]="16" /></span>
+            <div>
+              <h2>Catégories</h2>
+              <p class="muted">{{ activeCategoriesCount() }} active(s) sur {{ categories().length }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="inline-form">
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="newCategoryName"
+            (keyup.enter)="addCategory()"
+            placeholder="Ex. Negafa, Orchestre..."
+            aria-label="Nouvelle catégorie"
+          />
+          <button type="button" class="btn btn-accent btn-sm" [disabled]="!newCategoryName.trim()" (click)="addCategory()">Ajouter</button>
+        </div>
+        <div class="ref-list">
+          @for (cat of categories(); track cat.id) {
+            <div class="ref-row" [class.inactive]="!cat.active">
+              <div>
+                <span class="ref-name">{{ cat.name }}</span>
+                <span class="ref-state">{{ cat.active ? 'Visible' : 'Masquée' }}</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                class="switch-btn"
+                [class.on]="cat.active"
+                [attr.aria-checked]="cat.active"
+                [attr.aria-label]="(cat.active ? 'Désactiver ' : 'Activer ') + cat.name"
+                (click)="toggleCategory(cat.id)"
+              >
+                <span class="switch-thumb"></span>
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+
+      <section class="card panel">
+        <div class="ref-head">
+          <div class="ref-title">
+            <span class="ref-icon"><app-icon name="calendar" [size]="16" /></span>
+            <div>
+              <h2>Types d'événements</h2>
+              <p class="muted">{{ activeEventTypesCount() }} actif(s) sur {{ eventTypes().length }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="inline-form">
+          <input
+            type="text"
+            class="form-control"
+            [(ngModel)]="newEventTypeName"
+            (keyup.enter)="addEventType()"
+            placeholder="Ex. Henné, Gala..."
+            aria-label="Nouveau type d'événement"
+          />
+          <button type="button" class="btn btn-accent btn-sm" [disabled]="!newEventTypeName.trim()" (click)="addEventType()">Ajouter</button>
+        </div>
+        <div class="ref-list">
+          @for (et of eventTypes(); track et.id) {
+            <div class="ref-row" [class.inactive]="!et.active">
+              <div>
+                <span class="ref-name">{{ et.name }}</span>
+                <span class="ref-state">{{ et.active ? 'Actif' : 'Masqué' }}</span>
+              </div>
+              <button
+                type="button"
+                role="switch"
+                class="switch-btn"
+                [class.on]="et.active"
+                [attr.aria-checked]="et.active"
+                [attr.aria-label]="(et.active ? 'Désactiver ' : 'Activer ') + et.name"
+                (click)="toggleEventType(et.id)"
+              >
+                <span class="switch-thumb"></span>
+              </button>
+            </div>
+          }
+        </div>
+      </section>
+    </div>
+  }
+
+  @if (activeTab() === 'moderation') {
+    <section class="card panel section-gap">
+      <div class="panel-head">
+        <div>
+          <h2>Modération des avis</h2>
+          <p class="muted">{{ filteredReviews().length }} avis affiché(s) sur {{ reviews().length }}</p>
+        </div>
+        <div class="pill-group" role="group" aria-label="Filtrer les avis par statut">
+          <button type="button" class="filter-pill" [class.active]="reviewStatusFilter() === 'ALL'" (click)="reviewStatusFilter.set('ALL')">
+            Tous <span class="pill-num">{{ reviews().length }}</span>
+          </button>
+          <button type="button" class="filter-pill" [class.active]="reviewStatusFilter() === 'PUBLISHED'" (click)="reviewStatusFilter.set('PUBLISHED')">
+            Publiés <span class="pill-num">{{ publishedReviewsCount() }}</span>
+          </button>
+          <button type="button" class="filter-pill" [class.active]="reviewStatusFilter() === 'FLAGGED'" (click)="reviewStatusFilter.set('FLAGGED')">
+            Signalés <span class="pill-num">{{ flaggedReviewsCount() }}</span>
+          </button>
+          <button type="button" class="filter-pill" [class.active]="reviewStatusFilter() === 'HIDDEN'" (click)="reviewStatusFilter.set('HIDDEN')">
+            Masqués <span class="pill-num">{{ hiddenReviewsCount() }}</span>
+          </button>
+        </div>
+      </div>
+
+      @if (filteredReviews().length > 0) {
+        <div class="reviews-list">
+          @for (r of filteredReviews(); track r.id) {
+            <article class="review-row">
+              <div class="review-main">
+                <div class="review-top">
+                  <span class="avatar-circle sm">{{ initials(r.organizerName) }}</span>
+                  <div class="review-meta">
+                    <div class="row-title">
+                      <a [routerLink]="['/professionals', r.professionalId]" class="pro-link">{{ r.professionalName }}</a>
+                      <span class="star-pill">
+                        <app-icon name="star" [size]="12" />
+                        {{ r.rating }}/5
+                      </span>
+                      <span
+                        class="badge"
+                        [class.badge-teal]="r.moderationStatus === 'PUBLISHED'"
+                        [class.badge-amber]="r.moderationStatus === 'FLAGGED'"
+                        [class.badge-danger]="r.moderationStatus === 'HIDDEN'"
+                      >
+                        {{ formatModerationStatus(r.moderationStatus) }}
+                      </span>
+                    </div>
+                    <span class="cell-sub">Par {{ r.organizerName }} · {{ r.createdAt | date:'dd/MM/yyyy à HH:mm' }}</span>
+                  </div>
+                </div>
+                @if (r.comment) {
+                  <p class="review-comment">{{ r.comment }}</p>
+                }
+              </div>
+              <div class="btn-row">
+                @if (r.moderationStatus !== 'PUBLISHED') {
+                  <button type="button" class="btn btn-accent btn-sm" (click)="moderateReview(r.id, 'PUBLISHED')">Publier</button>
+                }
+                @if (r.moderationStatus !== 'HIDDEN') {
+                  <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="askHideReview(r)">Masquer</button>
+                }
+              </div>
+            </article>
+          }
+        </div>
+      } @else {
+        <app-empty-state
+          icon="star"
+          title="Aucun avis dans cette vue"
+          description="Aucun avis client ne correspond au statut sélectionné."
+        />
+      }
+    </section>
+
+    <section class="card panel">
+      <div class="panel-head">
+        <div>
+          <h2>Comptes utilisateurs</h2>
+          <p class="muted">{{ filteredUsers().length }} compte(s) affiché(s) sur {{ users().length }}</p>
+        </div>
+        <div class="filter-bar">
+          <div class="search-wrap">
+            <app-icon name="search" [size]="15" class="search-ico" />
+            <input
+              type="search"
+              class="form-control search-input"
+              [ngModel]="userQuery()"
+              (ngModelChange)="userQuery.set($event)"
+              placeholder="Nom ou email..."
+              aria-label="Filtrer les utilisateurs"
+            />
+          </div>
+          <div class="pill-group" role="group" aria-label="Filtrer par rôle">
+            <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ALL'" (click)="userRoleFilter.set('ALL')">
+              Tous <span class="pill-num">{{ users().length }}</span>
+            </button>
+            <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ORGANIZER'" (click)="userRoleFilter.set('ORGANIZER')">
+              Organisateurs <span class="pill-num">{{ organizerUsersCount() }}</span>
+            </button>
+            <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'PROFESSIONAL'" (click)="userRoleFilter.set('PROFESSIONAL')">
+              Professionnels <span class="pill-num">{{ proUsersCount() }}</span>
+            </button>
+            <button type="button" class="filter-pill" [class.active]="userRoleFilter() === 'ADMIN'" (click)="userRoleFilter.set('ADMIN')">
+              Admins <span class="pill-num">{{ adminAccountsCount() }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      @if (filteredUsers().length > 0) {
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th>Utilisateur</th>
+                <th>Rôle</th>
+                <th>Statut</th>
+                <th class="col-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (u of filteredUsers(); track u.id) {
+                <tr>
+                  <td>
+                    <div class="identity-cell">
+                      <span
+                        class="avatar-circle"
+                        [class.teal]="u.role === 'ORGANIZER'"
+                        [class.navy]="u.role === 'PROFESSIONAL'"
+                        [class.amber]="u.role === 'ADMIN'"
+                      >
+                        {{ initials(u.firstName + ' ' + u.lastName) }}
+                      </span>
+                      <div>
+                        <strong>{{ u.firstName }} {{ u.lastName }}</strong>
+                        <span class="cell-sub">{{ u.email }}</span>
+                      </div>
+                    </div>
+                  </td>
+                  <td>
+                    <span
+                      class="badge"
+                      [class.badge-teal]="u.role === 'ORGANIZER'"
+                      [class.badge-navy]="u.role === 'PROFESSIONAL'"
+                      [class.badge-amber]="u.role === 'ADMIN'"
+                    >
+                      {{ formatRole(u.role) }}
+                    </span>
+                  </td>
+                  <td>
+                    <span class="badge" [class.badge-teal]="u.active" [class.badge-danger]="!u.active">
+                      {{ u.active ? 'Actif' : 'Désactivé' }}
+                    </span>
+                  </td>
+                  <td class="col-right">
+                    @if (u.role !== 'ADMIN') {
+                      <button
+                        type="button"
+                        class="btn btn-outline btn-sm"
+                        [class.danger-hover]="u.active"
+                        (click)="askToggleUser(u)"
+                      >
+                        {{ u.active ? 'Désactiver' : 'Réactiver' }}
+                      </button>
+                    } @else {
+                      <span class="muted">Protégé</span>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      } @else {
+        <app-empty-state
+          icon="users"
+          title="Aucun utilisateur trouvé"
+          description="Essayez un autre mot-clé ou réinitialisez le filtre de rôle."
+        />
+      }
+    </section>
+  }
+
+  <app-confirm-dialog
+    [open]="pendingConfirm() !== null"
+    [title]="pendingConfirm()?.title ?? ''"
+    [message]="pendingConfirm()?.message ?? ''"
+    [confirmLabel]="pendingConfirm()?.confirmLabel ?? 'Confirmer'"
+    [tone]="pendingConfirm()?.tone ?? 'danger'"
+    (confirmed)="executePendingConfirm()"
+    (cancelled)="pendingConfirm.set(null)"
+  />
+</div>

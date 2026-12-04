@@ -6,16 +6,11 @@ import ma.eventnear.domain.entity.Booking;
 import ma.eventnear.domain.entity.BookingStatusHistory;
 import ma.eventnear.domain.entity.EventService;
 import ma.eventnear.domain.entity.Proposal;
-import ma.eventnear.domain.entity.QuoteRequest;
 import ma.eventnear.domain.enums.BookingStatus;
-import ma.eventnear.domain.enums.EventServiceStatus;
 import ma.eventnear.domain.enums.ProposalStatus;
-import ma.eventnear.domain.enums.QuoteRequestStatus;
 import ma.eventnear.repository.BookingRepository;
 import ma.eventnear.repository.BookingStatusHistoryRepository;
-import ma.eventnear.repository.EventServiceRepository;
 import ma.eventnear.repository.ProposalRepository;
-import ma.eventnear.repository.QuoteRequestRepository;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
@@ -34,8 +29,7 @@ public class LifecycleScheduler {
     private final ProposalRepository proposalRepository;
     private final BookingRepository bookingRepository;
     private final BookingStatusHistoryRepository historyRepository;
-    private final EventServiceRepository eventServiceRepository;
-    private final QuoteRequestRepository quoteRequestRepository;
+    private final QuoteAndBookingService quoteAndBookingService;
     private final NotificationService notificationService;
 
     @Scheduled(cron = "0 0 2 * * *")
@@ -68,7 +62,7 @@ public class LifecycleScheduler {
         }
 
         for (EventService es : impactedServices) {
-            recomputeEventServiceStatus(es);
+            quoteAndBookingService.refreshEventServiceStatus(es);
         }
         return overdue.size();
     }
@@ -105,24 +99,5 @@ public class LifecycleScheduler {
             );
         }
         return pastConfirmed.size();
-    }
-
-    private void recomputeEventServiceStatus(EventService es) {
-        List<Booking> bookings = bookingRepository.findByEventServiceId(es.getId());
-        if (bookings.stream().anyMatch(b -> b.getStatus() == BookingStatus.CONFIRMED || b.getStatus() == BookingStatus.COMPLETED)) {
-            es.setStatus(EventServiceStatus.CONFIRMED);
-        } else if (bookings.stream().anyMatch(b -> b.getStatus() == BookingStatus.PENDING_CONFIRMATION)) {
-            es.setStatus(EventServiceStatus.PENDING_CONFIRMATION);
-        } else {
-            List<Proposal> proposals = proposalRepository.findByQuoteRequestEventServiceId(es.getId());
-            if (proposals.stream().anyMatch(p -> p.getStatus() == ProposalStatus.PENDING)) {
-                es.setStatus(EventServiceStatus.PROPOSAL_RECEIVED);
-            } else {
-                List<QuoteRequest> requests = quoteRequestRepository.findByEventServiceId(es.getId());
-                boolean hasOpenRequest = requests.stream().anyMatch(r -> r.getStatus() == QuoteRequestStatus.SENT);
-                es.setStatus(hasOpenRequest ? EventServiceStatus.QUOTE_REQUESTED : EventServiceStatus.TO_SEARCH);
-            }
-        }
-        eventServiceRepository.save(es);
     }
 }

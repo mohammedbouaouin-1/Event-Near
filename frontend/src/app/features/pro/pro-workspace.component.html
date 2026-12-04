@@ -1,0 +1,511 @@
+<div class="container workspace-wrap">
+  <header class="ws-head">
+    <div>
+      <span class="eyebrow">Espace Professionnel</span>
+      <div class="title-line">
+        <h1>{{ profile()?.businessName || ((auth.currentUser()?.firstName ?? '') + ' ' + (auth.currentUser()?.lastName ?? '')) }}</h1>
+        @if (profile(); as p) {
+          <span
+            class="badge"
+            [class.badge-teal]="p.verificationStatus === 'VERIFIED'"
+            [class.badge-amber]="p.verificationStatus === 'PENDING'"
+            [class.badge-danger]="p.verificationStatus === 'REJECTED'"
+          >
+            {{ formatVerification(p.verificationStatus) }}
+          </span>
+        }
+      </div>
+      <p class="ws-sub">Pilotez votre vitrine publique, vos offres tarifaires, vos disponibilités et vos réservations.</p>
+    </div>
+
+    @if (profile(); as p) {
+      <a [routerLink]="['/professionals', p.id]" class="btn btn-outline btn-sm">
+        Voir ma fiche publique
+      </a>
+    }
+  </header>
+
+  <div class="tabs-bar ws-tabs" role="tablist" aria-label="Sections professionnel">
+    <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'profile'" [attr.aria-selected]="activeTab() === 'profile'" (click)="activeTab.set('profile')">
+      Profil
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'services'" [attr.aria-selected]="activeTab() === 'services'" (click)="activeTab.set('services')" [disabled]="!profile()">
+      Prestations <span class="tab-count">{{ services().length }}</span>
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'availabilities'" [attr.aria-selected]="activeTab() === 'availabilities'" (click)="activeTab.set('availabilities')" [disabled]="!profile()">
+      Disponibilités <span class="tab-count">{{ availabilities().length }}</span>
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'requests'" [attr.aria-selected]="activeTab() === 'requests'" (click)="openRequestsTab()" [disabled]="!profile()">
+      Demandes <span class="tab-count">{{ quoteRequests().length }}</span>
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'bookings'" [attr.aria-selected]="activeTab() === 'bookings'" (click)="openBookingsTab()" [disabled]="!profile()">
+      Réservations <span class="tab-count">{{ bookings().length }}</span>
+    </button>
+    <button type="button" role="tab" class="tab-btn" [class.active]="activeTab() === 'reviews'" [attr.aria-selected]="activeTab() === 'reviews'" (click)="activeTab.set('reviews')" [disabled]="!profile()">
+      Avis <span class="tab-count">{{ reviews().length }}</span>
+    </button>
+  </div>
+
+  @if (completeness(); as comp) {
+    @if (comp.percent < 100) {
+      <div class="completeness-bar">
+        <div class="comp-top">
+          <div>
+            <strong>Complétude de votre vitrine : {{ comp.percent }} %</strong>
+            <span class="muted"> · {{ comp.nextHint }}</span>
+          </div>
+          <button type="button" class="link-btn" (click)="activeTab.set(comp.nextTab)">Compléter</button>
+        </div>
+        <div class="comp-track"><div class="comp-fill" [style.width.%]="comp.percent"></div></div>
+      </div>
+    }
+  }
+
+  @if (stats(); as st) {
+    <div class="stats-strip">
+      <app-kpi-card label="Prestations" [value]="st.totalServices" tone="navy" />
+      <app-kpi-card label="Demandes reçues" [value]="st.receivedQuoteRequests" tone="amber" />
+      <app-kpi-card label="Réservations confirmées" [value]="st.confirmedBookings + st.completedBookings" tone="teal" />
+      <app-kpi-card
+        label="Note moyenne"
+        [value]="st.reviewCount > 0 ? ((st.averageRating | number:'1.1-1') + '/5') : 'Aucune'"
+        [hint]="st.reviewCount + ' avis vérifié(s)'"
+        tone="teal"
+      />
+    </div>
+  }
+
+  @if (activeTab() === 'profile') {
+    <div class="profile-split">
+      <form [formGroup]="profileForm" (ngSubmit)="saveProfile()" class="card panel">
+        <h2>Informations de votre activité</h2>
+      <div class="grid-2">
+        <div class="form-group">
+          <label for="p-name">Nom commercial *</label>
+          <input id="p-name" type="text" formControlName="businessName" class="form-control" placeholder="ex. Palais Atlas Fès" />
+        </div>
+        <div class="form-group">
+          <label for="p-city">Ville principale *</label>
+          <select id="p-city" formControlName="primaryCityId" class="form-control">
+            <option value="">Sélectionner une ville</option>
+            @for (city of cities(); track city.id) {
+              <option [value]="city.id">{{ city.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label for="p-desc">Présentation</label>
+        <textarea id="p-desc" formControlName="description" rows="3" class="form-control" placeholder="Décrivez votre expérience et vos services..."></textarea>
+      </div>
+
+      <div class="grid-3">
+        <div class="form-group">
+          <label for="p-addr">Adresse</label>
+          <input id="p-addr" type="text" formControlName="address" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="p-ig">Instagram</label>
+          <input id="p-ig" type="text" formControlName="instagramHandle" class="form-control" placeholder="@monactivite" />
+        </div>
+        <div class="form-group">
+          <label for="p-web">Site web</label>
+          <input id="p-web" type="url" formControlName="websiteUrl" class="form-control" placeholder="https://..." />
+        </div>
+      </div>
+
+      <fieldset class="form-group areas-fieldset">
+        <legend>Zones d'intervention supplémentaires</legend>
+        <div class="checkbox-row">
+          @for (city of extraAreaCities(); track city.id) {
+            <label class="chip-check" [for]="'area-city-' + city.id" [class.checked]="selectedAreaCityIds().has(city.id)">
+              <input
+                [id]="'area-city-' + city.id"
+                [name]="'areaCity_' + city.id"
+                type="checkbox"
+                [checked]="selectedAreaCityIds().has(city.id)"
+                (change)="toggleAreaCity(city.id)"
+              />
+              {{ city.name }}
+            </label>
+          }
+        </div>
+      </fieldset>
+
+        <button type="submit" class="btn btn-accent">Enregistrer mon profil</button>
+      </form>
+
+      <aside class="preview-aside">
+        <span class="preview-label">Aperçu dans le catalogue</span>
+        <article class="card preview-card">
+          <div class="preview-media">
+            @if (previewCoverUrl(); as url) {
+              <img [src]="url" alt="" />
+            } @else {
+              <span class="preview-initials">{{ previewInitials() }}</span>
+            }
+            @if (profile()?.verificationStatus === 'VERIFIED') {
+              <span class="preview-verified">Vérifié</span>
+            }
+          </div>
+          <div class="preview-body">
+            <span class="preview-kicker">{{ previewCityName() }}</span>
+            <h3>{{ profileForm.controls.businessName.value || 'Nom de votre activité' }}</h3>
+            <p class="muted preview-desc">
+              {{ profileForm.controls.description.value || 'Votre présentation apparaîtra ici auprès des organisateurs.' }}
+            </p>
+          </div>
+        </article>
+      </aside>
+    </div>
+  }
+
+  @if (activeTab() === 'services') {
+    <div class="split-layout">
+      <form [formGroup]="serviceForm" (ngSubmit)="saveService()" class="card panel">
+        <h2>{{ editingServiceId() ? 'Modifier la prestation' : 'Ajouter une prestation' }}</h2>
+
+        <div class="form-group">
+          <label for="s-cat">Catégorie *</label>
+          <select id="s-cat" formControlName="categoryId" class="form-control">
+            <option value="">Choisir une catégorie</option>
+            @for (cat of categories(); track cat.id) {
+              <option [value]="cat.id">{{ cat.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="s-title">Titre *</label>
+          <input id="s-title" type="text" formControlName="title" class="form-control" placeholder="ex. Pack Mariage Complet" />
+        </div>
+
+        <div class="form-group">
+          <label for="s-ptype">Type de tarif *</label>
+          <select id="s-ptype" formControlName="priceType" class="form-control">
+            <option value="FIXED">Prix fixe</option>
+            <option value="STARTING_FROM">À partir de</option>
+            <option value="INDICATIVE">Prix indicatif (fourchette)</option>
+            <option value="PER_GUEST">Par invité</option>
+            <option value="ON_QUOTE">Sur devis uniquement</option>
+          </select>
+        </div>
+
+        @if (serviceForm.controls.priceType.value !== 'ON_QUOTE') {
+          <div class="grid-2">
+            <div class="form-group">
+              <label for="s-min">Tarif minimum (DH) *</label>
+              <input id="s-min" type="number" formControlName="minPrice" class="form-control" min="0" />
+            </div>
+            <div class="form-group">
+              <label for="s-max">Tarif maximum (DH)</label>
+              <input id="s-max" type="number" formControlName="maxPrice" class="form-control" min="0" />
+            </div>
+          </div>
+        }
+
+        <div class="form-group">
+          <label for="s-desc">Description</label>
+          <textarea id="s-desc" formControlName="description" rows="3" class="form-control"></textarea>
+        </div>
+
+        <div class="btn-row">
+          <button type="submit" class="btn btn-accent">
+            {{ editingServiceId() ? 'Mettre à jour' : 'Ajouter' }}
+          </button>
+          @if (editingServiceId()) {
+            <button type="button" class="btn btn-outline" (click)="cancelEditService()">Annuler</button>
+          }
+        </div>
+      </form>
+
+      <div class="list-col">
+        @for (s of services(); track s.id) {
+          <div class="card panel">
+            <div class="item-head">
+              <div>
+                <span class="badge">{{ s.categoryName }}</span>
+                <h3>{{ s.title }}</h3>
+                <p class="muted price-meta">
+                  @if (s.priceType === 'ON_QUOTE') {
+                    Sur devis
+                  } @else if (s.maxPrice) {
+                    {{ s.minPrice | number:'1.0-0' }} - {{ s.maxPrice | number:'1.0-0' }} DH · {{ formatPriceType(s.priceType) }}
+                  } @else {
+                    {{ s.minPrice | number:'1.0-0' }} DH · {{ formatPriceType(s.priceType) }}
+                  }
+                </p>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-outline btn-sm" (click)="editService(s)">Modifier</button>
+                <button type="button" class="btn btn-outline btn-sm" (click)="askDeleteService(s)">Supprimer</button>
+              </div>
+            </div>
+
+            <div class="upload-row">
+              <label class="btn btn-outline btn-sm" [for]="'upload-img-' + s.id">
+                + Ajouter une photo
+                <input [id]="'upload-img-' + s.id" [name]="'serviceImage_' + s.id" type="file" accept="image/jpeg,image/png,image/webp" hidden (change)="onImageSelected($event, s.id)" />
+              </label>
+            </div>
+
+            @if (s.images.length > 0) {
+              <div class="thumbs">
+                @for (img of s.images; track img.id) {
+                  <div class="thumb">
+                    <img [src]="resolveImg(img.imageUrl)" [alt]="s.title" />
+                    <button type="button" class="thumb-del" aria-label="Supprimer la photo" (click)="deleteImage(s.id, img.id)">×</button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        } @empty {
+          <div class="card panel"><p class="muted">Aucune prestation créée pour le moment.</p></div>
+        }
+      </div>
+    </div>
+  }
+
+  @if (activeTab() === 'availabilities') {
+    <div class="split-layout">
+      <form [formGroup]="availForm" (ngSubmit)="blockDate()" class="card panel">
+        <h2>Bloquer une date</h2>
+        <div class="form-group">
+          <label for="a-date">Date indisponible *</label>
+          <input id="a-date" type="date" formControlName="unavailableDate" class="form-control" />
+        </div>
+        <div class="form-group">
+          <label for="a-note">Note (optionnel)</label>
+          <input id="a-note" type="text" formControlName="note" class="form-control" placeholder="ex. Événement privé" />
+        </div>
+        <button type="submit" class="btn btn-accent">Marquer indisponible</button>
+      </form>
+
+      <div class="card panel">
+        <h2>Dates indisponibles ({{ availabilities().length }})</h2>
+        @for (a of availabilities(); track a.id) {
+          <div class="avail-row">
+            <div>
+              <strong>{{ a.unavailableDate | date:'dd/MM/yyyy' }}</strong>
+              <span class="badge" [class.badge-teal]="a.status === 'BOOKED'" style="margin-left: 0.5rem">
+                {{ a.status === 'BOOKED' ? 'Réservée' : 'Bloquée' }}
+              </span>
+              @if (a.note) { <p class="muted">{{ a.note }}</p> }
+            </div>
+            @if (a.status !== 'BOOKED') {
+              <button type="button" class="btn btn-outline btn-sm" (click)="unblockDate(a.id)">Libérer</button>
+            }
+          </div>
+        } @empty {
+          <p class="muted">Votre agenda est entièrement ouvert.</p>
+        }
+      </div>
+    </div>
+  }
+
+  @if (activeTab() === 'requests') {
+    @if (quoteRequests().length === 0) {
+      <div class="card panel">
+        <h2>Boîte de réception</h2>
+        <p class="muted">Aucune demande de devis reçue pour le moment. Dès qu'un organisateur vous sollicite, sa demande apparaît ici.</p>
+      </div>
+    } @else {
+      <div class="inbox-layout">
+        <div class="card inbox-list" role="listbox" aria-label="Demandes de devis">
+          @for (qr of quoteRequests(); track qr.id) {
+            <button
+              type="button"
+              class="inbox-item"
+              [class.active]="activeRequest()?.id === qr.id"
+              (click)="selectRequest(qr)"
+            >
+              <div class="inbox-item-top">
+                <strong>{{ qr.eventTitle }}</strong>
+                <span class="badge" [class.badge-teal]="qr.status === 'QUOTED'" [class.badge-amber]="qr.status === 'SENT'">
+                  {{ formatQuoteRequestStatus(qr.status) }}
+                </span>
+              </div>
+              <span class="muted">{{ qr.organizerName }} · {{ qr.requestedDate | date:'dd/MM/yyyy' }}</span>
+            </button>
+          }
+        </div>
+
+        @if (activeRequest(); as qr) {
+          <div class="card panel inbox-detail">
+            <div class="deal-row no-border">
+              <div class="deal-info">
+                <div class="row-title">
+                  <h2>{{ qr.eventTitle }}</h2>
+                  <span class="badge">{{ qr.categoryName }}</span>
+                  <span class="badge" [class.badge-teal]="qr.status === 'QUOTED'" [class.badge-amber]="qr.status === 'SENT'">
+                    {{ formatQuoteRequestStatus(qr.status) }}
+                  </span>
+                </div>
+                <p class="muted">
+                  Organisateur : <strong>{{ qr.organizerName }}</strong> · Date : <strong>{{ qr.requestedDate | date:'dd/MM/yyyy' }}</strong> · {{ qr.guestCount }} invités
+                  @if (qr.budgetHint) { · Budget indicatif : <strong>{{ qr.budgetHint | number:'1.0-0' }} DH</strong> }
+                </p>
+              </div>
+            </div>
+
+            @if (qr.message) {
+              <p class="inbox-msg">{{ qr.message }}</p>
+            }
+
+            @if (qr.status === 'SENT') {
+              <form [formGroup]="proposalForm" (ngSubmit)="submitProposal(qr.id)" class="proposal-box">
+                <h3>Envoyer votre proposition</h3>
+                <div class="grid-2">
+                  <div class="form-group">
+                    <label for="prop-price">Prix proposé (DH) *</label>
+                    <input id="prop-price" name="proposedPrice" type="number" formControlName="proposedPrice" class="form-control" min="0" />
+                  </div>
+                  <div class="form-group">
+                    <label for="prop-valid">Valide jusqu'au *</label>
+                    <input id="prop-valid" name="validUntil" type="date" formControlName="validUntil" class="form-control" />
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="prop-services">Prestations incluses *</label>
+                  <textarea id="prop-services" name="includedServices" rows="3" formControlName="includedServices" class="form-control" placeholder="Détaillez ce qui est compris..."></textarea>
+                </div>
+                <div class="form-group">
+                  <label for="prop-conditions">Conditions</label>
+                  <input id="prop-conditions" name="conditions" type="text" formControlName="conditions" class="form-control" placeholder="ex. Acompte 30 % à la confirmation" />
+                </div>
+                <div class="btn-row">
+                  <button type="submit" class="btn btn-accent btn-sm">Transmettre la proposition</button>
+                  <button type="button" class="btn btn-outline btn-sm" (click)="askDeclineRequest(qr)">Décliner la demande</button>
+                </div>
+              </form>
+            } @else {
+              @if (proposalForRequest(qr.id); as prop) {
+                <div class="sent-proposal-box">
+                  <div class="row-title">
+                    <strong>Votre proposition : {{ prop.proposedPrice | number:'1.0-0' }} DH</strong>
+                    <span
+                      class="badge"
+                      [class.badge-teal]="prop.status === 'ACCEPTED'"
+                      [class.badge-amber]="prop.status === 'PENDING'"
+                      [class.badge-danger]="prop.status === 'REJECTED' || prop.status === 'WITHDRAWN' || prop.status === 'EXPIRED'"
+                    >
+                      {{ formatProposalStatus(prop.status) }}
+                    </span>
+                  </div>
+                  <p class="muted">Valide jusqu'au {{ prop.validUntil | date:'dd/MM/yyyy' }}</p>
+                  <p class="sent-prop-detail"><strong>Inclus :</strong> {{ prop.includedServices }}</p>
+                  @if (prop.conditions) {
+                    <p class="sent-prop-detail"><strong>Conditions :</strong> {{ prop.conditions }}</p>
+                  }
+                  @if (prop.status === 'PENDING') {
+                    <div class="btn-row" style="margin-top: 0.75rem">
+                      <button type="button" class="btn btn-outline btn-sm" (click)="askWithdrawProposal(prop)">
+                        Retirer la proposition
+                      </button>
+                    </div>
+                  }
+                </div>
+              } @else {
+                <p class="muted" style="margin-top: 0.75rem">Statut actuel : {{ formatQuoteRequestStatus(qr.status) }}.</p>
+              }
+            }
+          </div>
+        }
+      </div>
+    }
+  }
+
+  @if (activeTab() === 'bookings') {
+    <div class="card panel">
+      <h2>Mes réservations ({{ bookings().length }})</h2>
+      @for (b of bookings(); track b.id) {
+        <div class="deal-row">
+          <div class="deal-info">
+            <div class="row-title">
+              <strong>{{ b.eventTitle }}</strong>
+              <span class="badge">{{ b.categoryName }}</span>
+              <span
+                class="badge"
+                [class.badge-teal]="b.status === 'CONFIRMED' || b.status === 'COMPLETED'"
+                [class.badge-amber]="b.status === 'PENDING_CONFIRMATION'"
+                [class.badge-danger]="b.status === 'CANCELLED'"
+              >
+                {{ formatBookingStatus(b.status) }}
+              </span>
+            </div>
+            <p class="muted">
+              Client : {{ b.organizerName }} · Date : {{ b.eventDate | date:'dd/MM/yyyy' }} · Montant : <strong>{{ b.agreedPrice | number:'1.0-0' }} DH</strong>
+            </p>
+          </div>
+
+          <div class="btn-row">
+            @if (b.status === 'PENDING_CONFIRMATION') {
+              <button type="button" class="btn btn-accent btn-sm" (click)="confirmBooking(b.id)">Confirmer disponibilité</button>
+            }
+            @if (b.status === 'CONFIRMED') {
+              <button type="button" class="btn btn-primary btn-sm" (click)="completeBooking(b.id)">Marquer terminée</button>
+            }
+            @if (b.status === 'PENDING_CONFIRMATION' || b.status === 'CONFIRMED') {
+              <button type="button" class="btn btn-outline btn-sm" (click)="cancellingBookingId.set(b.id)">Annuler</button>
+            }
+          </div>
+        </div>
+
+        @if (cancellingBookingId() === b.id) {
+          <div class="cancel-row">
+            <input
+              [id]="'cancel-reason-' + b.id"
+              name="cancelReason"
+              type="text"
+              class="form-control"
+              [(ngModel)]="cancelReason"
+              placeholder="Motif d'annulation..."
+              aria-label="Motif d'annulation"
+            />
+            <button type="button" class="btn btn-primary btn-sm" (click)="cancelBooking(b.id)">Valider annulation</button>
+            <button type="button" class="btn btn-outline btn-sm" (click)="cancellingBookingId.set(null)">Fermer</button>
+          </div>
+        }
+      } @empty {
+        <p class="muted">Aucune réservation enregistrée pour le moment.</p>
+      }
+    </div>
+  }
+
+  @if (activeTab() === 'reviews') {
+    <div class="card panel">
+      <h2>Avis clients vérifiés ({{ reviews().length }})</h2>
+      @for (rev of reviews(); track rev.id) {
+        <div class="deal-row">
+          <div class="deal-info">
+            <div class="row-title">
+              <strong>{{ rev.organizerName }}</strong>
+              <span class="rev-score">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/></svg>
+                {{ rev.rating }}/5
+              </span>
+              <span class="muted">{{ rev.createdAt | date:'dd/MM/yyyy' }}</span>
+            </div>
+            @if (rev.comment) {
+              <p class="review-body">{{ rev.comment }}</p>
+            }
+          </div>
+        </div>
+      } @empty {
+        <p class="muted">Aucun avis client publié pour le moment. Les avis sont déposés après une prestation terminée.</p>
+      }
+    </div>
+  }
+
+  <app-confirm-dialog
+    [open]="pendingConfirm() !== null"
+    [title]="pendingConfirm()?.title ?? ''"
+    [message]="pendingConfirm()?.message ?? ''"
+    [confirmLabel]="pendingConfirm()?.confirmLabel ?? 'Confirmer'"
+    [tone]="pendingConfirm()?.tone ?? 'danger'"
+    (confirmed)="executePendingConfirm()"
+    (cancelled)="pendingConfirm.set(null)"
+  />
+</div>

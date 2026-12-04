@@ -19,6 +19,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import static ma.eventnear.service.ServiceSupport.trimOrNull;
+
 @Service
 @RequiredArgsConstructor
 public class EventManagementService {
@@ -30,7 +32,7 @@ public class EventManagementService {
     );
 
     private final EventRepository eventRepository;
-    private final UserRepository userRepository;
+    private final ServiceSupport serviceSupport;
     private final CityRepository cityRepository;
     private final EventTypeRepository eventTypeRepository;
     private final CategoryRepository categoryRepository;
@@ -39,7 +41,7 @@ public class EventManagementService {
 
     @Transactional(readOnly = true)
     public List<EventResponse> listMyEvents(String email) {
-        User organizer = requireUser(email);
+        User organizer = serviceSupport.requireUser(email);
         return eventRepository.findByOrganizerIdOrderByEventDateAsc(organizer.getId()).stream()
                 .map(EventResponse::from)
                 .toList();
@@ -47,7 +49,7 @@ public class EventManagementService {
 
     @Transactional(readOnly = true)
     public EventResponse getMyEvent(String email, Long eventId) {
-        User organizer = requireUser(email);
+        User organizer = serviceSupport.requireUser(email);
         Event event = eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
         return EventResponse.from(event);
@@ -55,7 +57,7 @@ public class EventManagementService {
 
     @Transactional
     public EventResponse createEvent(String email, EventRequest request) {
-        User organizer = requireUser(email);
+        User organizer = serviceSupport.requireUser(email);
         EventType eventType = eventTypeRepository.findById(request.eventTypeId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Type d'événement introuvable"));
         City city = cityRepository.findById(request.cityId())
@@ -78,7 +80,7 @@ public class EventManagementService {
 
     @Transactional
     public EventResponse updateEvent(String email, Long eventId, EventRequest request) {
-        User organizer = requireUser(email);
+        User organizer = serviceSupport.requireUser(email);
         Event event = eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
 
@@ -111,7 +113,7 @@ public class EventManagementService {
 
     @Transactional
     public void deleteEvent(String email, Long eventId) {
-        User organizer = requireUser(email);
+        User organizer = serviceSupport.requireUser(email);
         Event event = eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
         boolean hasBookings = !bookingRepository.findByEventIdOrderByCreatedAtDesc(event.getId()).isEmpty();
@@ -191,16 +193,5 @@ public class EventManagementService {
                     .status(EventServiceStatus.TO_SEARCH)
                     .build());
         }
-    }
-
-    private User requireUser(String email) {
-        return userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
-    }
-
-    private String trimOrNull(String value) {
-        if (value == null) return null;
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

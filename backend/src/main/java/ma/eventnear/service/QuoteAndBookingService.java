@@ -19,11 +19,13 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 
+import static ma.eventnear.service.ServiceSupport.trimOrNull;
+
 @Service
 @RequiredArgsConstructor
 public class QuoteAndBookingService {
 
-    private final UserRepository userRepository;
+    private final ServiceSupport serviceSupport;
     private final EventRepository eventRepository;
     private final EventServiceRepository eventServiceRepository;
     private final ProfessionalProfileRepository profileRepository;
@@ -38,7 +40,7 @@ public class QuoteAndBookingService {
 
     @Transactional
     public QuoteRequestResponse createQuoteRequest(String organizerEmail, Long eventId, QuoteRequestCreate request) {
-        User organizer = requireUser(organizerEmail);
+        User organizer = serviceSupport.requireUser(organizerEmail);
         Event event = eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
 
@@ -204,7 +206,7 @@ public class QuoteAndBookingService {
 
     @Transactional(noRollbackFor = ProposalExpiredException.class)
     public BookingResponse acceptProposal(String organizerEmail, Long proposalId) {
-        User organizer = requireUser(organizerEmail);
+        User organizer = serviceSupport.requireUser(organizerEmail);
         Proposal proposal = proposalRepository.findByIdAndQuoteRequestOrganizerId(proposalId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proposition introuvable"));
 
@@ -258,7 +260,7 @@ public class QuoteAndBookingService {
 
     @Transactional
     public ProposalResponse rejectProposal(String organizerEmail, Long proposalId) {
-        User organizer = requireUser(organizerEmail);
+        User organizer = serviceSupport.requireUser(organizerEmail);
         Proposal proposal = proposalRepository.findByIdAndQuoteRequestOrganizerId(proposalId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proposition introuvable"));
 
@@ -292,7 +294,7 @@ public class QuoteAndBookingService {
 
     @Transactional(readOnly = true)
     public List<BookingResponse> listOrganizerBookings(String organizerEmail) {
-        User organizer = requireUser(organizerEmail);
+        User organizer = serviceSupport.requireUser(organizerEmail);
         return bookingRepository.findByOrganizerIdOrderByEventDateAsc(organizer.getId()).stream()
                 .map(this::toBookingResponse)
                 .toList();
@@ -398,7 +400,7 @@ public class QuoteAndBookingService {
 
     @Transactional
     public BookingResponse cancelBookingAsOrganizer(String organizerEmail, Long bookingId, String reason) {
-        User organizer = requireUser(organizerEmail);
+        User organizer = serviceSupport.requireUser(organizerEmail);
         Booking booking = bookingRepository.findByIdAndOrganizerId(bookingId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
         return cancelBookingInternal(booking, organizer, booking.getProfessional().getUser(), reason);
@@ -414,7 +416,7 @@ public class QuoteAndBookingService {
 
     @Transactional
     public BookingResponse completeBookingAsOrganizer(String organizerEmail, Long bookingId) {
-        User organizer = requireUser(organizerEmail);
+        User organizer = serviceSupport.requireUser(organizerEmail);
         Booking booking = bookingRepository.findByIdAndOrganizerId(bookingId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
         return completeBookingInternal(booking, organizer, booking.getProfessional().getUser());
@@ -493,7 +495,7 @@ public class QuoteAndBookingService {
                 .build());
     }
 
-    private void refreshEventServiceStatus(EventService es) {
+    void refreshEventServiceStatus(EventService es) {
         List<Booking> bookings = bookingRepository.findByEventServiceId(es.getId());
         if (bookings.stream().anyMatch(b -> b.getStatus() == BookingStatus.CONFIRMED || b.getStatus() == BookingStatus.COMPLETED)) {
             es.setStatus(EventServiceStatus.CONFIRMED);
@@ -513,19 +515,8 @@ public class QuoteAndBookingService {
         eventServiceRepository.save(es);
     }
 
-    private User requireUser(String email) {
-        return userRepository.findByEmailIgnoreCase(email)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
-    }
-
     private ProfessionalProfile requireProProfile(String email) {
         return profileRepository.findByUserEmailIgnoreCase(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profil professionnel introuvable"));
-    }
-
-    private String trimOrNull(String value) {
-        if (value == null) return null;
-        String trimmed = value.trim();
-        return trimmed.isEmpty() ? null : trimmed;
     }
 }

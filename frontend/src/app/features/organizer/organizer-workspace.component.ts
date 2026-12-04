@@ -3,6 +3,7 @@ import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
+import { formatEventStatus, todayIso } from '../../core/utils/formatters';
 import { timeGreeting } from '../../core/utils/greeting';
 import { extractApiError } from '../../core/utils/api-error.util';
 import { ReferentialService } from '../../core/services/referential.service';
@@ -10,7 +11,7 @@ import { EventService } from '../../core/services/event.service';
 import { FavoriteService } from '../../core/services/favorite.service';
 import { ToastService } from '../../core/services/toast.service';
 import { Category, City, EventType } from '../../core/models/referential.models';
-import { EventItem, EventStatus } from '../../core/models/event.models';
+import { EventItem } from '../../core/models/event.models';
 import { ProfessionalCard } from '../../core/models/professional.models';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { ProCardComponent } from '../../shared/components/pro-card.component';
@@ -418,7 +419,8 @@ export class OrganizerWorkspaceComponent implements OnInit {
   protected readonly confirmDeleteId = signal<number | null>(null);
   protected readonly submitting = signal(false);
   protected readonly loadingEvents = signal(true);
-  protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+  protected readonly today = todayIso();
+  readonly formatEventStatus = formatEventStatus;
   protected readonly greeting = timeGreeting();
 
   protected readonly featuredEvent = computed<EventItem | null>(() => {
@@ -530,16 +532,6 @@ export class OrganizerWorkspaceComponent implements OnInit {
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     return Math.round((target.getTime() - today.getTime()) / 86400000);
-  }
-
-  formatEventStatus(status: EventStatus): string {
-    const labels: Record<EventStatus, string> = {
-      PLANNING: 'En préparation',
-      CONFIRMED: 'Confirmé',
-      COMPLETED: 'Terminé',
-      CANCELLED: 'Annulé'
-    };
-    return labels[status] ?? status;
   }
 
   openCreateTab(): void {

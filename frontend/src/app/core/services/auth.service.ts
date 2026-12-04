@@ -149,7 +149,7 @@ export class AuthService {
     try {
       localStorage.setItem(key, value);
     } catch {
-      // Storage unavailable
+      return;
     }
   }
 
@@ -157,7 +157,7 @@ export class AuthService {
     try {
       localStorage.removeItem(key);
     } catch {
-      // Storage unavailable
+      return;
     }
   }
 }

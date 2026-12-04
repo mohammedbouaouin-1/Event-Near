@@ -76,8 +76,4 @@ public record BookingResponse(
                 history.stream().map(StatusHistoryItem::from).toList()
         );
     }
-
-    public static BookingResponse from(Booking b, List<BookingStatusHistory> history) {
-        return from(b, history, false);
-    }
 }

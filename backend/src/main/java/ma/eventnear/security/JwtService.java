@@ -42,14 +42,6 @@ public class JwtService {
                 .compact();
     }
 
-    public String extractUsername(String token) {
-        return parseClaims(token).getSubject();
-    }
-
-    public boolean isTokenValid(String token, UserDetails userDetails) {
-        return isTokenValid(parseClaims(token), userDetails);
-    }
-
     public boolean isTokenValid(Claims claims, UserDetails userDetails) {
         String username = claims.getSubject();
         Date expiration = claims.getExpiration();

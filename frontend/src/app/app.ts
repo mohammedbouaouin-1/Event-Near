@@ -9,6 +9,7 @@ import { ReferentialService } from './core/services/referential.service';
 import { ThemeService } from './core/services/theme.service';
 import { NotificationItem } from './core/models/planner.models';
 import { Category, City } from './core/models/referential.models';
+import { formatRoleLabel, getInitials } from './core/utils/formatters';
 import { ToastContainerComponent } from './shared/components/toast-container.component';
 
 @Component({
@@ -48,16 +49,10 @@ export class App {
 
   protected readonly userInitials = computed(() => {
     const user = this.auth.currentUser();
-    if (!user) return '';
-    return `${user.firstName?.[0] ?? ''}${user.lastName?.[0] ?? ''}`.toUpperCase();
+    return user ? getInitials(`${user.firstName} ${user.lastName}`, '') : '';
   });
 
-  protected readonly userRoleLabel = computed(() => {
-    const role = this.auth.userRole();
-    if (role === 'PROFESSIONAL') return 'Professionnel';
-    if (role === 'ADMIN') return 'Administrateur';
-    return 'Organisateur';
-  });
+  protected readonly userRoleLabel = computed(() => formatRoleLabel(this.auth.userRole()));
 
   constructor() {
     let firstNavigation = true;

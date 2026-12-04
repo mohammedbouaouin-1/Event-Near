@@ -30,7 +30,7 @@ import java.util.List;
 @Transactional(readOnly = true)
 public class EventPlannerService {
 
-    private final UserRepository userRepository;
+    private final ServiceSupport serviceSupport;
     private final EventRepository eventRepository;
     private final QuoteRequestRepository quoteRequestRepository;
     private final ProposalRepository proposalRepository;
@@ -38,8 +38,7 @@ public class EventPlannerService {
     private final QuoteAndBookingService quoteAndBookingService;
 
     public EventPlannerResponse getEventPlanner(String organizerEmail, Long eventId) {
-        User organizer = userRepository.findByEmailIgnoreCase(organizerEmail)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        User organizer = serviceSupport.requireUser(organizerEmail);
 
         Event event = eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));

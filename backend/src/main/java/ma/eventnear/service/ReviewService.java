@@ -13,7 +13,6 @@ import ma.eventnear.exception.ApiException;
 import ma.eventnear.repository.BookingRepository;
 import ma.eventnear.repository.ProfessionalProfileRepository;
 import ma.eventnear.repository.ReviewRepository;
-import ma.eventnear.repository.UserRepository;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -22,20 +21,21 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.List;
 
+import static ma.eventnear.service.ServiceSupport.trimOrNull;
+
 @Service
 @RequiredArgsConstructor
 public class ReviewService {
 
     private final ReviewRepository reviewRepository;
     private final BookingRepository bookingRepository;
-    private final UserRepository userRepository;
+    private final ServiceSupport serviceSupport;
     private final ProfessionalProfileRepository profileRepository;
     private final NotificationService notificationService;
 
     @Transactional
     public ReviewResponse createReview(String organizerEmail, Long bookingId, ReviewCreate request) {
-        User organizer = userRepository.findByEmailIgnoreCase(organizerEmail)
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));
+        User organizer = serviceSupport.requireUser(organizerEmail);
 
         Booking booking = bookingRepository.findByIdAndOrganizerId(bookingId, organizer.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
@@ -47,9 +47,7 @@ public class ReviewService {
             throw new ApiException(HttpStatus.CONFLICT, "Un avis a déjà été publié pour cette réservation");
         }
 
-        String comment = request.comment() != null && !request.comment().isBlank()
-                ? request.comment().trim()
-                : null;
+        String comment = trimOrNull(request.comment());
 
         Review review = reviewRepository.save(Review.builder()
                 .booking(booking)

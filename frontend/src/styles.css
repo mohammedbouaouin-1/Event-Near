@@ -229,13 +229,6 @@ a {
   transform: translateY(-1px);
 }
 
-.btn-lg {
-  min-height: 52px;
-  padding: 0.78rem 1.6rem;
-  border-radius: 999px;
-  font-size: var(--fs-base);
-}
-
 .btn-outline {
   background: var(--surface);
   border-color: var(--border);
