@@ -187,6 +187,29 @@ class CatalogAndEventIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(proId));
 
+        // Ajouter deux fois un favori ne doit pas créer de doublon.
+        mockMvc.perform(post("/api/v1/favorites/" + proId)
+                        .header("Authorization", "Bearer " + orgToken))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/favorites")
+                        .header("Authorization", "Bearer " + orgToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(1));
+        mockMvc.perform(delete("/api/v1/favorites/" + proId)
+                        .header("Authorization", "Bearer " + orgToken))
+                .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/v1/favorites")
+                        .header("Authorization", "Bearer " + orgToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.length()").value(0));
+
+        mockMvc.perform(get("/api/v1/admin/stats")
+                        .header("Authorization", "Bearer " + orgToken))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(get("/api/v1/admin/stats")
+                        .header("Authorization", "Bearer " + proToken))
+                .andExpect(status().isForbidden());
+
         mockMvc.perform(get("/api/v1/pro/profile")
                         .header("Authorization", "Bearer " + orgToken))
                 .andExpect(status().isForbidden());

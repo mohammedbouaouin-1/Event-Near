@@ -76,6 +76,17 @@ class AuthControllerIntegrationTest {
     }
 
     @Test
+    void protectedRoutesRequireValidAuthentication() throws Exception {
+        mockMvc.perform(get("/api/v1/auth/me"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/events")
+                        .header("Authorization", "Bearer invalid-token"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/admin/stats"))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
     void selfRegisterAsAdminShouldBeForbidden() throws Exception {
         RegisterRequest adminRequest = new RegisterRequest(
                 "admin.test@eventnear.ma",

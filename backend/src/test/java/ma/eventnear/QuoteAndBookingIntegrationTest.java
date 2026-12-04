@@ -85,6 +85,7 @@ class QuoteAndBookingIntegrationTest {
     @Test
     void fullQuoteProposalBookingBudgetAndCancellationFlow() throws Exception {
         String orgToken = register("nadia.org@eventnear.ma", UserRole.ORGANIZER);
+        String otherOrganizer = register("other.org@eventnear.ma", UserRole.ORGANIZER);
         String pro1Token = register("pro1.dj@eventnear.ma", UserRole.PROFESSIONAL);
         String pro2Token = register("pro2.dj@eventnear.ma", UserRole.PROFESSIONAL);
 
@@ -113,11 +114,31 @@ class QuoteAndBookingIntegrationTest {
         Long eventId = evJson.get("id").asLong();
         Long eventServiceId = evJson.get("services").get(0).get("id").asLong();
 
+        // Un autre organisateur ne peut pas consulter cet événement.
+        mockMvc.perform(get("/api/v1/events/" + eventId + "/planner")
+                        .header("Authorization", "Bearer " + otherOrganizer))
+                .andExpect(status().isNotFound());
+
         Long qr1Id = sendQuoteRequest(orgToken, eventId, eventServiceId, pro1Id);
+        QuoteRequestCreate duplicate = new QuoteRequestCreate(eventServiceId, pro1Id, null,
+                new BigDecimal("3500"), "Demande en double");
+        mockMvc.perform(post("/api/v1/events/" + eventId + "/quote-requests")
+                        .header("Authorization", "Bearer " + orgToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(duplicate)))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(patch("/api/v1/pro/quote-requests/" + qr1Id + "/decline")
+                        .header("Authorization", "Bearer " + pro2Token))
+                .andExpect(status().isNotFound());
         Long qr2Id = sendQuoteRequest(orgToken, eventId, eventServiceId, pro2Id);
 
         Long prop1Id = submitProposal(pro1Token, qr1Id, new BigDecimal("3000"));
         submitProposal(pro2Token, qr2Id, new BigDecimal("3500"));
+
+        mockMvc.perform(post("/api/v1/proposals/" + prop1Id + "/accept")
+                        .header("Authorization", "Bearer " + otherOrganizer))
+                .andExpect(status().isNotFound());
 
         MvcResult bookRes = mockMvc.perform(post("/api/v1/proposals/" + prop1Id + "/accept")
                         .header("Authorization", "Bearer " + orgToken))
@@ -134,12 +155,26 @@ class QuoteAndBookingIntegrationTest {
                 .andExpect(jsonPath("$.budget.pendingAmount").value(3000));
 
         mockMvc.perform(patch("/api/v1/pro/bookings/" + bookingId + "/confirm")
+                        .header("Authorization", "Bearer " + pro2Token))
+                .andExpect(status().isNotFound());
+
+        mockMvc.perform(patch("/api/v1/pro/bookings/" + bookingId + "/confirm")
                         .header("Authorization", "Bearer " + pro1Token))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.status").value("CONFIRMED"))
                 .andExpect(jsonPath("$.history.length()").value(2));
 
         assertThat(availabilityRepository.existsByProfessionalIdAndUnavailableDate(pro1Id, eventDate)).isTrue();
+
+        mockMvc.perform(patch("/api/v1/pro/bookings/" + bookingId + "/confirm")
+                        .header("Authorization", "Bearer " + pro1Token))
+                .andExpect(status().isConflict());
+
+        mockMvc.perform(patch("/api/v1/bookings/" + bookingId + "/cancel")
+                        .header("Authorization", "Bearer " + orgToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CancelBookingRequest(" "))))
+                .andExpect(status().isBadRequest());
 
         mockMvc.perform(get("/api/v1/events/" + eventId + "/planner")
                         .header("Authorization", "Bearer " + orgToken))
@@ -167,6 +202,14 @@ class QuoteAndBookingIntegrationTest {
                         .header("Authorization", "Bearer " + orgToken))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.length()").isNotEmpty());
+
+        mockMvc.perform(patch("/api/v1/notifications/read-all")
+                        .header("Authorization", "Bearer " + orgToken))
+                .andExpect(status().isOk());
+        mockMvc.perform(get("/api/v1/notifications/unread-count")
+                        .header("Authorization", "Bearer " + orgToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.unreadCount").value(0));
     }
 
     private String register(String email, UserRole role) throws Exception {
