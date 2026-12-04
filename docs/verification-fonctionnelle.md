@@ -31,3 +31,11 @@ Sur ordinateur (1440 px), tablette (768 px) et téléphone (390 px) : accueil, c
 ## Limites connues
 
 L'envoi d'email de récupération de mot de passe n'est pas implémenté ; l'interface l'indique et ne lance plus de demande sans livraison. Les tests H2 ne valident pas toutes les particularités PostgreSQL. Le rendu visuel et les parcours dans le navigateur restent à confirmer manuellement.
+
+## Recette réelle du 4 décembre 2026
+
+[Exécution Chromium et PostgreSQL](https://github.com/mohammedbouaouin-1/Event-Near/actions/runs/47382792159) : 67 écrans capturés, 22 à 1440 px, 22 à 768 px et 23 à 390 px. Aucun débordement horizontal global, aucune image cassée et aucune erreur signalée par le script. Les connexions des trois rôles, la recherche et le changement de thème ont été exécutés. Ce test ne valide pas toutes les opérations d'écriture dans le navigateur.
+
+La lecture des captures a révélé un tableau de professionnels trop comprimé sur mobile ; une largeur minimale et un défilement local sont ajoutés pour le rendre lisible. La correction doit être vérifiée lors de la prochaine exécution.
+
+Audit npm de cette exécution : aucune vulnérabilité dans les dépendances de production, 12 dans l'ensemble des dépendances (10 modérées, 1 élevée, 1 critique). Certaines corrections nécessitent une évolution majeure des outils ; ne pas appliquer automatiquement de mise à jour forcée. Ces alertes restent à traiter et le résultat ne constitue pas un audit de sécurité exhaustif.
