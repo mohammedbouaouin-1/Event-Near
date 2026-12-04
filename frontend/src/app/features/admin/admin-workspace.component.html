@@ -8,8 +8,8 @@
           {{ verifiedCount() }}/{{ professionals().length }} pros vérifiés
         </span>
       </div>
-      <h1>Centre de pilotage EventNear</h1>
-      <p class="ws-sub">Validation des prestataires, référentiels géographiques et modération en direct.</p>
+      <h1>Administration</h1>
+      <p class="ws-sub">Gérez les comptes, les prestataires et les avis.</p>
     </div>
 
     <div class="ws-head-right">
@@ -130,64 +130,16 @@
         <app-kpi-card label="Utilisateurs inscrits" [value]="s.totalUsers" tone="navy" [hint]="s.totalOrganizers + ' organisateurs · ' + s.totalProfessionals + ' pros'" />
         <app-kpi-card label="Profils vérifiés" [value]="s.verifiedProfessionals + ' / ' + s.totalProfessionals" tone="teal" [hint]="s.pendingProfessionals + ' en attente de revue'" />
         <app-kpi-card label="Événements créés" [value]="s.totalEvents" tone="navy" [hint]="s.confirmedBookings + ' / ' + s.totalBookings + ' réservations confirmées'" />
-        <app-kpi-card label="Avis publiés" [value]="s.totalReviews" tone="amber" [hint]="publishedReviewsCount() + ' visibles sur la plateforme'" />
+        <app-kpi-card label="Avis publiés" [value]="publishedReviewsCount()" tone="amber" [hint]="s.totalReviews + ' avis au total'" />
       </div>
 
       <div class="overview-split">
         <section class="card panel">
-          <div class="panel-head compact">
-            <div>
-              <h2>Santé du catalogue</h2>
-              <p class="muted">Indicateurs calculés en direct sur la base EventNear.</p>
-            </div>
-          </div>
-
-          <div class="meter-stack">
-            <div class="meter-block">
-              <div class="meter-top">
-                <span>Taux de vérification prestataires</span>
-                <strong>{{ verificationRate() }} %</strong>
-              </div>
-              <div class="meter-track" role="progressbar" [attr.aria-valuenow]="verificationRate()" aria-valuemin="0" aria-valuemax="100">
-                <div class="meter-fill teal" [style.width.%]="verificationRate()"></div>
-              </div>
-              <div class="meter-legend">
-                <span><i class="dot teal"></i>{{ s.verifiedProfessionals }} vérifiés</span>
-                <span><i class="dot amber"></i>{{ s.pendingProfessionals }} en attente</span>
-                <span><i class="dot muted-dot"></i>{{ rejectedCount() }} rejetés</span>
-              </div>
-            </div>
-
-            <div class="meter-block">
-              <div class="meter-top">
-                <span>Réservations confirmées</span>
-                <strong>{{ bookingConfirmRate() }} %</strong>
-              </div>
-              <div class="meter-track" role="progressbar" [attr.aria-valuenow]="bookingConfirmRate()" aria-valuemin="0" aria-valuemax="100">
-                <div class="meter-fill navy" [style.width.%]="bookingConfirmRate()"></div>
-              </div>
-              <div class="meter-legend">
-                <span>{{ s.confirmedBookings }} confirmées sur {{ s.totalBookings }} au total</span>
-              </div>
-            </div>
-
-            <div class="meter-block">
-              <div class="meter-top">
-                <span>Répartition de la communauté</span>
-                <strong>{{ s.totalOrganizers + s.totalProfessionals }} membres</strong>
-              </div>
-              <div class="meter-track">
-                <div class="meter-fill teal" [style.width.%]="organizerShare()"></div>
-                <div class="meter-fill sand" [style.width.%]="proShare()"></div>
-              </div>
-              <div class="meter-legend">
-                <span><i class="dot teal"></i>{{ s.totalOrganizers }} organisateurs ({{ organizerShare() }} %)</span>
-                <span><i class="dot sand"></i>{{ s.totalProfessionals }} professionnels ({{ proShare() }} %)</span>
-                @if (adminAccountsCount() > 0) {
-                  <span><i class="dot muted-dot"></i>{{ adminAccountsCount() }} admin</span>
-                }
-              </div>
-            </div>
+          <h2>Les tâches à suivre</h2>
+          <div class="task-list">
+            <div><span>Profils à vérifier</span><strong>{{ pendingCount() }}</strong><button type="button" class="btn btn-outline btn-sm" (click)="openPendingProfessionals()">Consulter</button></div>
+            <div><span>Avis signalés</span><strong>{{ flaggedReviewsCount() }}</strong><button type="button" class="btn btn-outline btn-sm" (click)="activeTab.set('moderation'); reviewStatusFilter.set('FLAGGED')">Examiner</button></div>
+            <div><span>Réservations confirmées</span><strong>{{ s.confirmedBookings }} / {{ s.totalBookings }}</strong></div>
           </div>
         </section>
 
@@ -279,7 +231,7 @@
       </div>
 
       @if (filteredProfessionals().length > 0) {
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tableau défilable horizontalement">
           <table class="data-table">
             <thead>
               <tr>
@@ -606,7 +558,7 @@
       </div>
 
       @if (filteredUsers().length > 0) {
-        <div class="table-wrap">
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Tableau défilable horizontalement">
           <table class="data-table">
             <thead>
               <tr>

@@ -25,6 +25,8 @@ import static ma.eventnear.service.ServiceSupport.trimOrNull;
 @RequiredArgsConstructor
 public class QuoteAndBookingService {
 
+    private static final List<BookingStatus> CONFIRMED_STATUSES = List.of(BookingStatus.CONFIRMED, BookingStatus.COMPLETED);
+
     private final ServiceSupport serviceSupport;
     private final EventRepository eventRepository;
     private final EventServiceRepository eventServiceRepository;
@@ -48,7 +50,7 @@ public class QuoteAndBookingService {
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Besoin de service introuvable pour cet événement"));
 
         if (bookingRepository.existsByEventServiceIdAndStatusIn(
-                eventService.getId(), List.of(BookingStatus.CONFIRMED, BookingStatus.COMPLETED))) {
+                eventService.getId(), CONFIRMED_STATUSES)) {
             throw new ApiException(HttpStatus.CONFLICT, "Un prestataire est déjà confirmé pour ce besoin");
         }
 
@@ -117,8 +119,7 @@ public class QuoteAndBookingService {
     @Transactional
     public QuoteRequestResponse declineQuoteRequest(String proEmail, Long quoteRequestId) {
         ProfessionalProfile pro = requireProProfile(proEmail);
-        QuoteRequest qr = quoteRequestRepository.findByIdAndProfessionalId(quoteRequestId, pro.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Demande de devis introuvable"));
+        QuoteRequest qr = requireProQuoteRequest(quoteRequestId, pro.getId());
 
         if (qr.getStatus() != QuoteRequestStatus.SENT) {
             throw new ApiException(HttpStatus.CONFLICT, "Seule une demande en attente peut être refusée");
@@ -143,8 +144,7 @@ public class QuoteAndBookingService {
     @Transactional
     public ProposalResponse submitProposal(String proEmail, Long quoteRequestId, ProposalCreate request) {
         ProfessionalProfile pro = requireProProfile(proEmail);
-        QuoteRequest qr = quoteRequestRepository.findByIdAndProfessionalId(quoteRequestId, pro.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Demande de devis introuvable"));
+        QuoteRequest qr = requireProQuoteRequest(quoteRequestId, pro.getId());
 
         if (qr.getStatus() != QuoteRequestStatus.SENT) {
             throw new ApiException(HttpStatus.CONFLICT, "Cette demande ne peut plus recevoir de proposition");
@@ -207,8 +207,7 @@ public class QuoteAndBookingService {
     @Transactional(noRollbackFor = ProposalExpiredException.class)
     public BookingResponse acceptProposal(String organizerEmail, Long proposalId) {
         User organizer = serviceSupport.requireUser(organizerEmail);
-        Proposal proposal = proposalRepository.findByIdAndQuoteRequestOrganizerId(proposalId, organizer.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proposition introuvable"));
+        Proposal proposal = requireOrganizerProposal(proposalId, organizer.getId());
 
         if (proposal.getStatus() != ProposalStatus.PENDING) {
             throw new ApiException(HttpStatus.CONFLICT, "Cette proposition n'est plus en attente");
@@ -223,7 +222,7 @@ public class QuoteAndBookingService {
 
         EventService eventService = proposal.getQuoteRequest().getEventService();
         if (bookingRepository.existsByEventServiceIdAndStatusIn(
-                eventService.getId(), List.of(BookingStatus.CONFIRMED, BookingStatus.COMPLETED))) {
+                eventService.getId(), CONFIRMED_STATUSES)) {
             throw new ApiException(HttpStatus.CONFLICT, "Une réservation est déjà confirmée pour ce besoin");
         }
 
@@ -261,8 +260,7 @@ public class QuoteAndBookingService {
     @Transactional
     public ProposalResponse rejectProposal(String organizerEmail, Long proposalId) {
         User organizer = serviceSupport.requireUser(organizerEmail);
-        Proposal proposal = proposalRepository.findByIdAndQuoteRequestOrganizerId(proposalId, organizer.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proposition introuvable"));
+        Proposal proposal = requireOrganizerProposal(proposalId, organizer.getId());
 
         if (proposal.getStatus() != ProposalStatus.PENDING) {
             throw new ApiException(HttpStatus.CONFLICT, "Cette proposition ne peut plus être refusée");
@@ -306,20 +304,19 @@ public class QuoteAndBookingService {
         profileRepository.findByIdForUpdate(pro.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profil prestataire introuvable"));
 
-        Booking booking = bookingRepository.findByIdAndProfessionalId(bookingId, pro.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
+        Booking booking = requireProBooking(bookingId, pro.getId());
 
         if (booking.getStatus() != BookingStatus.PENDING_CONFIRMATION) {
             throw new ApiException(HttpStatus.CONFLICT, "Seule une réservation en attente peut être confirmée");
         }
 
         if (bookingRepository.existsByEventServiceIdAndStatusIn(
-                booking.getEventService().getId(), List.of(BookingStatus.CONFIRMED, BookingStatus.COMPLETED))) {
+                booking.getEventService().getId(), CONFIRMED_STATUSES)) {
             throw new ApiException(HttpStatus.CONFLICT, "Ce besoin dispose déjà d'une réservation confirmée");
         }
 
         if (bookingRepository.existsByProfessionalIdAndEventDateAndStatusIn(
-                pro.getId(), booking.getEventDate(), List.of(BookingStatus.CONFIRMED, BookingStatus.COMPLETED))
+                pro.getId(), booking.getEventDate(), CONFIRMED_STATUSES)
                 || availabilityRepository.existsByProfessionalIdAndUnavailableDate(pro.getId(), booking.getEventDate())) {
             throw new ApiException(HttpStatus.CONFLICT, "Conflit de disponibilité : vous êtes déjà indisponible à cette date");
         }
@@ -336,44 +333,7 @@ public class QuoteAndBookingService {
                 .note("Réservation confirmée - " + booking.getEvent().getTitle())
                 .build());
 
-        List<Proposal> competingProposals = proposalRepository.findByQuoteRequestEventServiceIdAndStatus(
-                booking.getEventService().getId(), ProposalStatus.PENDING);
-        for (Proposal competing : competingProposals) {
-            competing.setStatus(ProposalStatus.REJECTED);
-            proposalRepository.save(competing);
-            notificationService.notify(
-                    competing.getProfessional().getUser(),
-                    "PROPOSAL_CLOSED",
-                    "Besoin pourvu",
-                    "L'organisateur a confirmé un autre prestataire pour « " + booking.getEvent().getTitle() + " ».",
-                    "PROPOSAL",
-                    competing.getId()
-            );
-        }
-
-        List<Booking> competingBookings = bookingRepository.findByEventServiceId(booking.getEventService().getId());
-        for (Booking other : competingBookings) {
-            if (!other.getId().equals(booking.getId()) && other.getStatus() == BookingStatus.PENDING_CONFIRMATION) {
-                other.setStatus(BookingStatus.CANCELLED);
-                other.setCancellationReason("Un autre prestataire a été confirmé pour ce besoin");
-                bookingRepository.save(other);
-                recordHistory(
-                        other,
-                        BookingStatus.PENDING_CONFIRMATION,
-                        BookingStatus.CANCELLED,
-                        pro.getUser(),
-                        "Un autre prestataire a été confirmé pour ce besoin"
-                );
-                notificationService.notify(
-                        other.getProfessional().getUser(),
-                        "BOOKING_CLOSED",
-                        "Besoin pourvu",
-                        "L'organisateur a confirmé un autre prestataire pour « " + booking.getEvent().getTitle() + " ».",
-                        "BOOKING",
-                        other.getId()
-                );
-            }
-        }
+        closeCompetingOffers(booking, pro.getUser());
 
         recordHistory(booking, BookingStatus.PENDING_CONFIRMATION, BookingStatus.CONFIRMED, pro.getUser(), "Disponibilité confirmée par le prestataire");
         refreshEventServiceStatus(booking.getEventService());
@@ -393,32 +353,28 @@ public class QuoteAndBookingService {
     @Transactional
     public BookingResponse cancelBookingAsPro(String proEmail, Long bookingId, String reason) {
         ProfessionalProfile pro = requireProProfile(proEmail);
-        Booking booking = bookingRepository.findByIdAndProfessionalId(bookingId, pro.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
+        Booking booking = requireProBooking(bookingId, pro.getId());
         return cancelBookingInternal(booking, pro.getUser(), booking.getOrganizer(), reason);
     }
 
     @Transactional
     public BookingResponse cancelBookingAsOrganizer(String organizerEmail, Long bookingId, String reason) {
         User organizer = serviceSupport.requireUser(organizerEmail);
-        Booking booking = bookingRepository.findByIdAndOrganizerId(bookingId, organizer.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
+        Booking booking = requireOrganizerBooking(bookingId, organizer.getId());
         return cancelBookingInternal(booking, organizer, booking.getProfessional().getUser(), reason);
     }
 
     @Transactional
     public BookingResponse completeBookingAsPro(String proEmail, Long bookingId) {
         ProfessionalProfile pro = requireProProfile(proEmail);
-        Booking booking = bookingRepository.findByIdAndProfessionalId(bookingId, pro.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
+        Booking booking = requireProBooking(bookingId, pro.getId());
         return completeBookingInternal(booking, pro.getUser(), booking.getOrganizer());
     }
 
     @Transactional
     public BookingResponse completeBookingAsOrganizer(String organizerEmail, Long bookingId) {
         User organizer = serviceSupport.requireUser(organizerEmail);
-        Booking booking = bookingRepository.findByIdAndOrganizerId(bookingId, organizer.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
+        Booking booking = requireOrganizerBooking(bookingId, organizer.getId());
         return completeBookingInternal(booking, organizer, booking.getProfessional().getUser());
     }
 
@@ -433,6 +389,11 @@ public class QuoteAndBookingService {
             throw new ApiException(HttpStatus.CONFLICT, "Cette réservation ne peut plus être annulée");
         }
 
+        String cancellationReason = trimOrNull(reason);
+        if (cancellationReason == null) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "Le motif d'annulation est obligatoire");
+        }
+
         BookingStatus previous = booking.getStatus();
         if (previous == BookingStatus.CONFIRMED) {
             availabilityRepository.findByBookingId(booking.getId())
@@ -440,18 +401,18 @@ public class QuoteAndBookingService {
         }
 
         booking.setStatus(BookingStatus.CANCELLED);
-        booking.setCancellationReason(reason.trim());
+        booking.setCancellationReason(cancellationReason);
         booking.setCancelledAt(Instant.now());
         bookingRepository.save(booking);
 
-        recordHistory(booking, previous, BookingStatus.CANCELLED, actor, reason.trim());
+        recordHistory(booking, previous, BookingStatus.CANCELLED, actor, cancellationReason);
         refreshEventServiceStatus(booking.getEventService());
 
         notificationService.notify(
                 notifyTarget,
                 "BOOKING_CANCELLED",
                 "Réservation annulée",
-                "La réservation pour « " + booking.getEvent().getTitle() + " » a été annulée (" + reason.trim() + ").",
+                "La réservation pour « " + booking.getEvent().getTitle() + " » a été annulée (" + cancellationReason + ").",
                 "BOOKING",
                 booking.getId()
         );
@@ -495,24 +456,87 @@ public class QuoteAndBookingService {
                 .build());
     }
 
-    void refreshEventServiceStatus(EventService es) {
-        List<Booking> bookings = bookingRepository.findByEventServiceId(es.getId());
-        if (bookings.stream().anyMatch(b -> b.getStatus() == BookingStatus.CONFIRMED || b.getStatus() == BookingStatus.COMPLETED)) {
-            es.setStatus(EventServiceStatus.CONFIRMED);
-        } else if (bookings.stream().anyMatch(b -> b.getStatus() == BookingStatus.PENDING_CONFIRMATION)) {
-            es.setStatus(EventServiceStatus.PENDING_CONFIRMATION);
-        } else {
-            List<Proposal> proposals = proposalRepository.findByQuoteRequestEventServiceId(es.getId());
-            if (proposals.stream().anyMatch(p -> p.getStatus() == ProposalStatus.PENDING)) {
-                es.setStatus(EventServiceStatus.PROPOSAL_RECEIVED);
-            } else {
-                List<QuoteRequest> requests = quoteRequestRepository.findByEventServiceId(es.getId());
-                boolean hasOpenRequest = requests.stream()
-                        .anyMatch(r -> r.getStatus() == QuoteRequestStatus.SENT);
-                es.setStatus(hasOpenRequest ? EventServiceStatus.QUOTE_REQUESTED : EventServiceStatus.TO_SEARCH);
+    private void closeCompetingOffers(Booking booking, User actor) {
+        List<Proposal> competingProposals = proposalRepository.findByQuoteRequestEventServiceIdAndStatus(
+                booking.getEventService().getId(), ProposalStatus.PENDING);
+        for (Proposal competing : competingProposals) {
+            competing.setStatus(ProposalStatus.REJECTED);
+            proposalRepository.save(competing);
+            notificationService.notify(
+                    competing.getProfessional().getUser(),
+                    "PROPOSAL_CLOSED",
+                    "Besoin pourvu",
+                    "L'organisateur a confirmé un autre prestataire pour « " + booking.getEvent().getTitle() + " ».",
+                    "PROPOSAL",
+                    competing.getId()
+            );
+        }
+
+        List<Booking> competingBookings = bookingRepository.findByEventServiceId(booking.getEventService().getId());
+        for (Booking other : competingBookings) {
+            if (!other.getId().equals(booking.getId()) && other.getStatus() == BookingStatus.PENDING_CONFIRMATION) {
+                other.setStatus(BookingStatus.CANCELLED);
+                other.setCancellationReason("Un autre prestataire a été confirmé pour ce besoin");
+                bookingRepository.save(other);
+                recordHistory(
+                        other,
+                        BookingStatus.PENDING_CONFIRMATION,
+                        BookingStatus.CANCELLED,
+                        actor,
+                        "Un autre prestataire a été confirmé pour ce besoin"
+                );
+                notificationService.notify(
+                        other.getProfessional().getUser(),
+                        "BOOKING_CLOSED",
+                        "Besoin pourvu",
+                        "L'organisateur a confirmé un autre prestataire pour « " + booking.getEvent().getTitle() + " ».",
+                        "BOOKING",
+                        other.getId()
+                );
             }
         }
-        eventServiceRepository.save(es);
+    }
+
+    // L'état du besoin est déterminé par la réservation, puis le devis, puis la demande.
+    void refreshEventServiceStatus(EventService service) {
+        service.setStatus(resolveEventServiceStatus(service.getId()));
+        eventServiceRepository.save(service);
+    }
+
+    private EventServiceStatus resolveEventServiceStatus(Long serviceId) {
+        List<Booking> bookings = bookingRepository.findByEventServiceId(serviceId);
+        if (bookings.stream().anyMatch(b -> CONFIRMED_STATUSES.contains(b.getStatus()))) {
+            return EventServiceStatus.CONFIRMED;
+        }
+        if (bookings.stream().anyMatch(b -> b.getStatus() == BookingStatus.PENDING_CONFIRMATION)) {
+            return EventServiceStatus.PENDING_CONFIRMATION;
+        }
+        if (!proposalRepository.findByQuoteRequestEventServiceIdAndStatus(serviceId, ProposalStatus.PENDING).isEmpty()) {
+            return EventServiceStatus.PROPOSAL_RECEIVED;
+        }
+        boolean hasOpenRequest = quoteRequestRepository.findByEventServiceId(serviceId).stream()
+                .anyMatch(request -> request.getStatus() == QuoteRequestStatus.SENT);
+        return hasOpenRequest ? EventServiceStatus.QUOTE_REQUESTED : EventServiceStatus.TO_SEARCH;
+    }
+
+    private QuoteRequest requireProQuoteRequest(Long requestId, Long professionalId) {
+        return quoteRequestRepository.findByIdAndProfessionalId(requestId, professionalId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Demande de devis introuvable"));
+    }
+
+    private Proposal requireOrganizerProposal(Long proposalId, Long organizerId) {
+        return proposalRepository.findByIdAndQuoteRequestOrganizerId(proposalId, organizerId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Proposition introuvable"));
+    }
+
+    private Booking requireProBooking(Long bookingId, Long professionalId) {
+        return bookingRepository.findByIdAndProfessionalId(bookingId, professionalId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
+    }
+
+    private Booking requireOrganizerBooking(Long bookingId, Long organizerId) {
+        return bookingRepository.findByIdAndOrganizerId(bookingId, organizerId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
     }
 
     private ProfessionalProfile requireProProfile(String email) {

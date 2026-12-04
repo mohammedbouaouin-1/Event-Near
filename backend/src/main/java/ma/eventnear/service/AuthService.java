@@ -27,6 +27,7 @@ import java.security.NoSuchAlgorithmException;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
 import java.util.HexFormat;
+import java.util.Locale;
 import java.util.UUID;
 
 import static ma.eventnear.service.ServiceSupport.trimOrNull;
@@ -49,7 +50,7 @@ public class AuthService {
             throw new ApiException(HttpStatus.FORBIDDEN, "L'inscription publique en tant qu'administrateur est interdite");
         }
 
-        String normalizedEmail = request.email().trim().toLowerCase();
+        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new ApiException(HttpStatus.CONFLICT, "Un compte existe déjà avec cet email");
         }
@@ -65,12 +66,11 @@ public class AuthService {
                 .build();
 
         User saved = userRepository.save(user);
-        String token = jwtService.generateToken(saved);
-        return AuthResponse.of(token, jwtService.getExpirationMs(), UserResponse.from(saved));
+        return createAuthResponse(saved);
     }
 
     public AuthResponse login(LoginRequest request) {
-        String normalizedEmail = request.email().trim().toLowerCase();
+        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         authenticationManager.authenticate(
                 new UsernamePasswordAuthenticationToken(normalizedEmail, request.password())
         );
@@ -78,8 +78,7 @@ public class AuthService {
         User user = userRepository.findByEmailIgnoreCase(normalizedEmail)
                 .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "Identifiants invalides"));
 
-        String token = jwtService.generateToken(user);
-        return AuthResponse.of(token, jwtService.getExpirationMs(), UserResponse.from(user));
+        return createAuthResponse(user);
     }
 
     public UserResponse getCurrentUser(String email) {
@@ -147,6 +146,10 @@ public class AuthService {
 
         resetToken.setUsedAt(Instant.now());
         resetTokenRepository.save(resetToken);
+    }
+
+    private AuthResponse createAuthResponse(User user) {
+        return AuthResponse.of(jwtService.generateToken(user), jwtService.getExpirationMs(), UserResponse.from(user));
     }
 
     private String sha256(String value) {

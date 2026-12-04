@@ -5,10 +5,8 @@ import { filter } from 'rxjs';
 import { DatePipe } from '@angular/common';
 import { AuthService } from './core/services/auth.service';
 import { NotificationService } from './core/services/notification.service';
-import { ReferentialService } from './core/services/referential.service';
 import { ThemeService } from './core/services/theme.service';
 import { NotificationItem } from './core/models/planner.models';
-import { Category, City } from './core/models/referential.models';
 import { formatRoleLabel, getInitials } from './core/utils/formatters';
 import { ToastContainerComponent } from './shared/components/toast-container.component';
 
@@ -20,29 +18,21 @@ import { ToastContainerComponent } from './shared/components/toast-container.com
   host: {
     '(document:keydown.escape)': 'closeMenus()',
     '(document:click)': 'onDocumentClick($event)',
-    '(document:visibilitychange)': 'onVisibilityChange()',
-    '(window:scroll)': 'onScroll()'
+    '(document:visibilitychange)': 'onVisibilityChange()'
   }
 })
 export class App {
   protected readonly auth = inject(AuthService);
   protected readonly theme = inject(ThemeService);
   private readonly notificationService = inject(NotificationService);
-  private readonly referentialService = inject(ReferentialService);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   protected readonly notifications = signal<NotificationItem[]>([]);
-  protected readonly footerCategories = signal<Category[]>([]);
-  protected readonly footerCities = signal<City[]>([]);
   protected readonly unreadCount = signal(0);
   protected readonly notifOpen = signal(false);
   protected readonly userMenuOpen = signal(false);
   protected readonly mobileMenuOpen = signal(false);
-  protected readonly scrolled = signal(false);
-  protected readonly isHome = signal(
-    typeof window !== 'undefined' && (window.location.pathname === '/' || window.location.pathname === '')
-  );
   protected readonly currentYear = new Date().getFullYear();
 
   private pollTimer: ReturnType<typeof setInterval> | null = null;
@@ -61,9 +51,7 @@ export class App {
         filter((e) => e instanceof NavigationEnd),
         takeUntilDestroyed(this.destroyRef)
       )
-      .subscribe((e) => {
-        const nav = e as NavigationEnd;
-        this.isHome.set(nav.urlAfterRedirects === '/' || nav.urlAfterRedirects === '');
+      .subscribe(() => {
         this.closeMenus();
         if (this.auth.isAuthenticated()) {
           this.refreshUnreadCount();
@@ -74,15 +62,6 @@ export class App {
         }
         document.getElementById('main-content')?.focus({ preventScroll: true });
       });
-
-    this.referentialService.getCategories().subscribe({
-      next: (cats) => this.footerCategories.set(cats.slice(0, 6)),
-      error: () => {}
-    });
-    this.referentialService.getCities().subscribe({
-      next: (cities) => this.footerCities.set(cities.slice(0, 6)),
-      error: () => {}
-    });
 
     effect(() => {
       if (this.auth.isAuthenticated()) {
@@ -127,10 +106,6 @@ export class App {
   skipToContent(event: Event): void {
     event.preventDefault();
     document.getElementById('main-content')?.focus();
-  }
-
-  onScroll(): void {
-    this.scrolled.set(window.scrollY > 8);
   }
 
   onVisibilityChange(): void {

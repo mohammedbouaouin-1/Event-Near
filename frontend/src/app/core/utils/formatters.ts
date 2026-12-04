@@ -1,6 +1,6 @@
 import { UserRole } from '../models/auth.models';
 import { EventStatus } from '../models/event.models';
-import { BookingStatus } from '../models/planner.models';
+import { BookingStatus, ProposalStatus } from '../models/planner.models';
 
 const CATEGORY_PHOTOS = new Set([
   'salle',
@@ -71,4 +71,15 @@ export function formatEventStatus(status: EventStatus): string {
 /** Libellé français du statut d'une réservation. */
 export function formatBookingStatus(status: BookingStatus): string {
   return BOOKING_STATUS_LABELS[status] ?? status;
+}
+
+export function formatProposalStatus(status: ProposalStatus): string {
+  const labels: Record<ProposalStatus, string> = {
+    PENDING: 'En attente',
+    ACCEPTED: 'Acceptée',
+    REJECTED: 'Refusée',
+    WITHDRAWN: 'Retirée',
+    EXPIRED: 'Expirée'
+  };
+  return labels[status] ?? status;
 }

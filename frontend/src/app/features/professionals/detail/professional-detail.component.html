@@ -212,28 +212,8 @@
                   </div>
                 </div>
 
-                @if (extractIncludedItems(service.description); as items) {
-                  @if (items.length > 0) {
-                    <ul class="included-list">
-                      @for (item of items; track item) {
-                        <li>
-                          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-                          <span>{{ item }}</span>
-                        </li>
-                      }
-                    </ul>
-                  } @else if (service.description) {
-                    <p class="offer-desc">{{ service.description }}</p>
-                  }
-                }
-
-                @if (service.priceType === 'PER_GUEST' && service.minPrice) {
-                  <div class="budget-ref">
-                    <span class="budget-ref-label">Repère estimatif</span>
-                    <span>100 invités : <strong>{{ service.maxPrice ? 'dès ' : '' }}{{ formatAmount(service.minPrice * 100) }} DH</strong></span>
-                    <span class="sep" aria-hidden="true">·</span>
-                    <span>200 invités : <strong>{{ service.maxPrice ? 'dès ' : '' }}{{ formatAmount(service.minPrice * 200) }} DH</strong></span>
-                  </div>
+                @if (service.description) {
+                  <p class="offer-desc">{{ service.description }}</p>
                 }
 
                 @if (p.services.length > 1 && service.images.length > 0) {

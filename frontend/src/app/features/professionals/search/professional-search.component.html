@@ -1,428 +1,78 @@
-<div class="explore-shell">
-  <div class="cat-band">
-    <div class="container">
-      <div class="cat-rail" role="tablist" aria-label="Catégories de prestations">
-        <button
-          type="button"
-          role="tab"
-          class="cat-tile"
-          [class.active]="!filterSnapshot().categoryId"
-          [attr.aria-selected]="!filterSnapshot().categoryId"
-          (click)="selectCategory('')"
-        >
-          <span class="cat-thumb">
-            <img src="/images/hero-fes.jpg" alt="" />
-          </span>
-          <span>Tout</span>
-        </button>
+<div class="container catalog">
+  <header class="catalog-head">
+    <a routerLink="/" class="back">← Accueil</a>
+    <h1>Le carnet d'adresses.</h1>
+    <p>Choisissez une ville, un service et votre budget pour trouver les bons prestataires.</p>
+  </header>
 
-        @for (cat of categories(); track cat.id) {
-          <button
-            type="button"
-            role="tab"
-            class="cat-tile"
-            [class.active]="filterSnapshot().categoryId === '' + cat.id"
-            [attr.aria-selected]="filterSnapshot().categoryId === '' + cat.id"
-            (click)="selectCategory('' + cat.id)"
-          >
-            <span class="cat-thumb">
-              <img [src]="categoryImage(cat.slug)" alt="" loading="lazy" />
-            </span>
-            <span>{{ shortCatName(cat.name) }}</span>
-          </button>
+  <form class="card filters" [formGroup]="filtersForm" (ngSubmit)="search()" role="search">
+    <div class="form-group keyword">
+      <label for="query">Que recherchez-vous ?</label>
+      <input id="query" class="form-control" formControlName="query" placeholder="Nom, salle, traiteur…">
+    </div>
+    <div class="form-group">
+      <label for="city">Ville</label>
+      <select id="city" class="form-control" formControlName="cityId">
+        <option value="">Toutes les villes</option>
+        @for (city of cities(); track city.id) { <option [value]="city.id">{{ city.name }}</option> }
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="category">Prestation</label>
+      <select id="category" class="form-control" formControlName="categoryId">
+        <option value="">Toutes les prestations</option>
+        @for (cat of categories(); track cat.id) { <option [value]="cat.id">{{ cat.name }}</option> }
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="budget">Budget indicatif (DH)</label>
+      <input id="budget" class="form-control" type="number" min="1" formControlName="maxBudget" placeholder="Sans limite">
+    </div>
+    <div class="form-group">
+      <label for="date">Date de l'événement</label>
+      <input id="date" class="form-control" type="date" [min]="today" formControlName="eventDate">
+    </div>
+    <div class="form-group">
+      <label for="rating">Note minimum</label>
+      <select id="rating" class="form-control" formControlName="minRating">
+        <option value="">Toutes les notes</option>
+        <option value="3">3 / 5 et plus</option>
+        <option value="4">4 / 5 et plus</option>
+        <option value="4.5">4,5 / 5 et plus</option>
+      </select>
+    </div>
+    <div class="form-group">
+      <label for="sort">Trier par</label>
+      <select id="sort" class="form-control" formControlName="sortBy">
+        <option value="score">Pertinence</option>
+        <option value="rating">Mieux notés</option>
+        <option value="price_asc">Prix croissant</option>
+        <option value="price_desc">Prix décroissant</option>
+      </select>
+    </div>
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary" [disabled]="filtersForm.invalid">Rechercher</button>
+      <button type="button" class="btn btn-outline" (click)="resetFilters()">Réinitialiser</button>
+    </div>
+    <p class="filter-note">Le budget est comparé aux tarifs de départ : les offres sur devis et une marge de 20 % restent visibles.</p>
+    @if (filterError()) { <p class="error-text">Certaines villes ou catégories n'ont pas pu être chargées.</p> }
+  </form>
+
+  <section class="results" aria-live="polite">
+    @if (loading()) {
+      <p role="status">Recherche des prestataires…</p>
+    } @else if (error()) {
+      <div class="card empty"><h2>Catalogue indisponible</h2><p>Vérifiez votre connexion et réessayez.</p><button class="btn btn-outline" (click)="search()">Réessayer</button></div>
+    } @else {
+      <div class="results-heading"><h2>Les prestataires</h2><span>{{ professionals().length }} résultat(s)</span></div>
+      <div class="results-grid">
+        @for (pro of professionals(); track pro.id) {
+          <app-pro-card [pro]="pro" [favoritable]="auth.userRole() === 'ORGANIZER'"
+            [favorite]="favoriteIds().includes(pro.id)" (favoriteToggle)="toggleFavorite($event)" />
+        } @empty {
+          <div class="card empty"><h2>Aucune adresse trouvée.</h2><p>Essayez une autre ville ou un budget plus large.</p><button class="btn btn-outline" (click)="resetFilters()">Voir toutes les adresses</button></div>
         }
       </div>
-    </div>
-  </div>
-
-  <div class="container explore-layout">
-    <div class="mobile-filter-bar">
-      <button type="button" class="btn btn-outline btn-sm" (click)="mobileFiltersOpen.set(!mobileFiltersOpen())">
-        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-        {{ mobileFiltersOpen() ? 'Fermer les filtres' : 'Filtres' }}
-        @if (activeChips().length > 0) {
-          <span class="count-dot">{{ activeChips().length }}</span>
-        }
-      </button>
-      @if (activeChips().length > 0) {
-        <button type="button" class="reset-link" (click)="resetFilters()">Réinitialiser</button>
-      }
-    </div>
-
-    <aside class="filter-rail" [class.open]="mobileFiltersOpen()" aria-label="Filtres de recherche">
-      <form [formGroup]="filtersForm" (ngSubmit)="loadResults()" class="card rail-card" role="search">
-        <div class="rail-head">
-          <h2>Affiner</h2>
-          @if (activeChips().length > 0) {
-            <button type="button" class="reset-link" (click)="resetFilters()">Réinitialiser</button>
-          }
-        </div>
-
-        <div class="rail-block">
-          <label for="f-query" class="rail-label">Recherche</label>
-          <div class="input-icon-wrap">
-            <svg class="lead-icon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" aria-hidden="true">
-              <circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3" stroke-linecap="round"/>
-            </svg>
-            <input
-              id="f-query"
-              type="text"
-              formControlName="query"
-              class="form-control with-icon"
-              placeholder="Riad, traiteur, DJ..."
-            />
-            @if (filterSnapshot().query) {
-              <button type="button" class="clear-btn" aria-label="Effacer" (click)="clearFilter('query')">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="rail-block">
-          <span class="rail-label">Ville</span>
-          <div class="pill-group">
-            <button
-              type="button"
-              class="choice-pill"
-              [class.active]="!filterSnapshot().cityId"
-              (click)="selectCity('')"
-            >
-              Toutes
-            </button>
-            @for (city of cities(); track city.id) {
-              <button
-                type="button"
-                class="choice-pill"
-                [class.active]="filterSnapshot().cityId === '' + city.id"
-                (click)="selectCity('' + city.id)"
-              >
-                {{ city.name }}
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="rail-block">
-          <div class="label-row">
-            <label for="f-budget-range" class="rail-label">Budget max</label>
-            <span class="budget-val">
-              {{ filterSnapshot().maxBudget ? (formatAmount(filterSnapshot().maxBudget) + ' DH') : 'Illimité' }}
-            </span>
-          </div>
-          <input
-            id="f-budget-range"
-            type="range"
-            class="budget-slider"
-            min="0"
-            max="100000"
-            step="1000"
-            [value]="filterSnapshot().maxBudget ? Number(filterSnapshot().maxBudget) : 100000"
-            (input)="onBudgetRange($event)"
-          />
-          <div class="pill-group compact">
-            @for (preset of budgetPresets; track preset) {
-              <button
-                type="button"
-                class="choice-pill sm"
-                [class.active]="filterSnapshot().maxBudget === '' + preset"
-                (click)="setBudgetPreset(preset)"
-              >
-                {{ formatAmount(preset) }} DH
-              </button>
-            }
-          </div>
-        </div>
-
-        <div class="rail-block">
-          <label for="f-date" class="rail-label">Date de l'événement</label>
-          <input id="f-date" type="date" [min]="today" formControlName="eventDate" class="form-control" />
-        </div>
-
-        <div class="rail-block">
-          <span class="rail-label">Note minimale</span>
-          <div class="pill-group">
-            <button type="button" class="choice-pill" [class.active]="!filterSnapshot().minRating" (click)="selectRating('')">
-              Toutes
-            </button>
-            <button type="button" class="choice-pill" [class.active]="filterSnapshot().minRating === '4'" (click)="selectRating('4')">
-              4+ / 5
-            </button>
-            <button type="button" class="choice-pill" [class.active]="filterSnapshot().minRating === '4.5'" (click)="selectRating('4.5')">
-              4,5+ / 5
-            </button>
-          </div>
-        </div>
-      </form>
-    </aside>
-
-    <section class="results-col">
-      <div class="results-top">
-        <div class="results-heading">
-          <h1>{{ activeCategoryHeading() }}</h1>
-          <p class="results-sub" aria-live="polite">
-            @if (loading() && professionals().length === 0) {
-              Recherche en cours...
-            } @else {
-              {{ professionals().length }} {{ professionals().length > 1 ? 'prestataires disponibles' : 'prestataire disponible' }}
-            }
-          </p>
-        </div>
-
-        <div class="results-controls">
-          <div class="sort-pills" role="group" aria-label="Trier les résultats">
-            @for (opt of sortOptions; track opt.value) {
-              <button
-                type="button"
-                class="sort-btn"
-                [class.active]="filterSnapshot().sortBy === opt.value"
-                (click)="selectSort(opt.value)"
-              >
-                {{ opt.label }}
-              </button>
-            }
-          </div>
-
-          <div class="view-toggle" role="group" aria-label="Mode d'affichage">
-            <button
-              type="button"
-              class="view-btn"
-              [class.active]="viewMode() === 'editorial'"
-              (click)="viewMode.set('editorial')"
-              aria-label="Vue grille"
-              title="Vue grille"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
-            </button>
-            <button
-              type="button"
-              class="view-btn"
-              [class.active]="viewMode() === 'list'"
-              (click)="viewMode.set('list')"
-              aria-label="Vue liste"
-              title="Vue liste"
-            >
-              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>
-            </button>
-          </div>
-        </div>
-      </div>
-
-      @if (filterSnapshot().eventDate; as chosenDate) {
-        <div class="date-banner">
-          <span class="db-dot" aria-hidden="true"></span>
-          <span>
-            @if (professionals().length > 0) {
-              <strong>{{ professionals().length }}</strong> {{ professionals().length > 1 ? 'prestataires sont libres' : 'prestataire est libre' }} le <strong>{{ formatLongDate(chosenDate) }}</strong>.
-            } @else {
-              Aucun prestataire libre trouvé pour le <strong>{{ formatLongDate(chosenDate) }}</strong> avec ces critères.
-            }
-          </span>
-        </div>
-      }
-
-      @if (activeChips().length > 0) {
-        <div class="active-chips" aria-label="Filtres actifs">
-          @for (chip of activeChips(); track chip.key) {
-            <button type="button" class="filter-chip" (click)="clearFilter(chip.key)">
-              <span>{{ chip.label }}</span>
-              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
-            </button>
-          }
-          <button type="button" class="reset-link" (click)="resetFilters()">Tout effacer</button>
-        </div>
-      }
-
-      @if (loading() && professionals().length === 0) {
-        <div class="editorial-grid" aria-busy="true">
-          @for (item of [1, 2, 3]; track item) {
-            <div class="card skeleton-card" [class.spotlight-span]="item === 1">
-              <div class="skeleton" style="height: 220px; border-radius: 0"></div>
-              <div class="skeleton-body">
-                <div class="skeleton" style="height: 13px; width: 42%"></div>
-                <div class="skeleton" style="height: 22px; width: 64%"></div>
-                <div class="skeleton" style="height: 34px; width: 92%"></div>
-              </div>
-            </div>
-          }
-        </div>
-      } @else if (professionals().length === 0) {
-        <app-empty-state
-          icon="search"
-          title="Aucun prestataire ne correspond à ces critères"
-          [description]="emptyStateHint()"
-        >
-          @if (filterSnapshot().maxBudget) {
-            <button type="button" class="btn btn-accent" (click)="clearFilter('maxBudget')">Retirer le plafond de budget</button>
-          } @else if (filterSnapshot().eventDate) {
-            <button type="button" class="btn btn-accent" (click)="clearFilter('eventDate')">Essayer sans date</button>
-          }
-          <button type="button" class="btn btn-outline" (click)="resetFilters()">Afficher tous les prestataires</button>
-        </app-empty-state>
-      } @else if (viewMode() === 'list') {
-        <div class="list-stack" [class.refreshing]="loading()">
-          @for (pro of professionals(); track pro.id; let idx = $index) {
-            <article class="card wide-card card-enter" [style.animation-delay.ms]="idx * 40">
-              <a [routerLink]="['/professionals', pro.id]" class="wide-media">
-                @if (resolveImg(pro.coverImageUrl); as img) {
-                  <img [src]="img" [alt]="pro.businessName" [style.view-transition-name]="'pro-cover-' + pro.id" loading="lazy" />
-                } @else {
-                  <span class="wide-initials">{{ getInitials(pro.businessName) }}</span>
-                }
-                @if (pro.verificationStatus === 'VERIFIED') {
-                  <span class="verified-pill">
-                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
-                    Vérifié
-                  </span>
-                }
-              </a>
-              <div class="wide-body">
-                <div class="wide-top">
-                  <div>
-                    <p class="wide-kicker">
-                      {{ pro.categories.join(' · ') || 'Prestation' }} · {{ pro.primaryCityName }}
-                      @if (pro.isDemo) { <span class="demo-tag">Démo</span> }
-                    </p>
-                    <h2><a [routerLink]="['/professionals', pro.id]">{{ pro.businessName }}</a></h2>
-                  </div>
-                  @if (pro.reviewCount > 0) {
-                    <span class="rating-pill">
-                      <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/></svg>
-                      {{ pro.averageRating | number:'1.1-1' }}
-                      <small>({{ pro.reviewCount }})</small>
-                    </span>
-                  }
-                </div>
-
-                @if (pro.description) {
-                  <p class="wide-desc">{{ pro.description }}</p>
-                }
-                @if (pro.interventionCities.length > 1) {
-                  <p class="wide-cities">Intervient à {{ pro.interventionCities.join(', ') }}</p>
-                }
-
-                <div class="wide-foot">
-                  <div class="wide-price">
-                    @if (pro.startingPrice != null) {
-                      <span>À partir de</span>
-                      <strong>{{ pro.startingPrice | number:'1.0-0' }} DH</strong>
-                    } @else {
-                      <span>Tarification</span>
-                      <strong>Sur devis</strong>
-                    }
-                  </div>
-                  <div class="wide-actions">
-                    @if (auth.userRole() === 'ORGANIZER') {
-                      <button
-                        type="button"
-                        class="icon-fav"
-                        [class.active]="favoriteIds().has(pro.id)"
-                        (click)="toggleFavorite(pro.id)"
-                        [attr.aria-label]="favoriteIds().has(pro.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
-                      >
-                        <svg width="16" height="16" viewBox="0 0 24 24" [attr.fill]="favoriteIds().has(pro.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                      </button>
-                    }
-                    <a [routerLink]="['/professionals', pro.id]" class="btn btn-accent btn-sm">Voir la fiche</a>
-                  </div>
-                </div>
-              </div>
-            </article>
-          }
-        </div>
-      } @else {
-        <div class="editorial-grid" [class.refreshing]="loading()">
-          @for (pro of professionals(); track pro.id; let idx = $index) {
-            @if (idx === 0 && professionals().length >= 3) {
-              <article class="card wide-card spotlight-span card-enter" [style.animation-delay.ms]="idx * 40">
-                <a [routerLink]="['/professionals', pro.id]" class="wide-media spotlight-media">
-                  @if (resolveImg(pro.coverImageUrl); as img) {
-                    <img [src]="img" [alt]="pro.businessName" />
-                  } @else {
-                    <span class="wide-initials">{{ getInitials(pro.businessName) }}</span>
-                  }
-                  <span class="spotlight-label">Sélection en tête</span>
-                </a>
-                <div class="wide-body spotlight-body">
-                  <div class="wide-top">
-                    <div>
-                      <p class="wide-kicker">
-                        {{ pro.categories.join(' · ') || 'Prestation' }} · {{ pro.primaryCityName }}
-                        @if (pro.isDemo) { <span class="demo-tag">Démo</span> }
-                      </p>
-                      <h2><a [routerLink]="['/professionals', pro.id]">{{ pro.businessName }}</a></h2>
-                    </div>
-                    @if (pro.reviewCount > 0) {
-                      <span class="rating-pill">
-                        <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/></svg>
-                        {{ pro.averageRating | number:'1.1-1' }}
-                        <small>({{ pro.reviewCount }} avis)</small>
-                      </span>
-                    }
-                  </div>
-
-                  @if (pro.description) {
-                    <p class="wide-desc">{{ pro.description }}</p>
-                  }
-                  @if (pro.interventionCities.length > 1) {
-                    <p class="wide-cities">Se déplace à {{ pro.interventionCities.join(' · ') }}</p>
-                  }
-
-                  <div class="wide-foot">
-                    <div class="wide-price">
-                      @if (pro.startingPrice != null) {
-                        <span>À partir de</span>
-                        <strong>{{ pro.startingPrice | number:'1.0-0' }} DH</strong>
-                      } @else {
-                        <span>Tarification</span>
-                        <strong>Sur devis</strong>
-                      }
-                    </div>
-                    <div class="wide-actions">
-                      @if (auth.userRole() === 'ORGANIZER') {
-                        <button
-                          type="button"
-                          class="icon-fav"
-                          [class.active]="favoriteIds().has(pro.id)"
-                          (click)="toggleFavorite(pro.id)"
-                          [attr.aria-label]="favoriteIds().has(pro.id) ? 'Retirer des favoris' : 'Ajouter aux favoris'"
-                        >
-                          <svg width="16" height="16" viewBox="0 0 24 24" [attr.fill]="favoriteIds().has(pro.id) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
-                        </button>
-                      }
-                      <a [routerLink]="['/professionals', pro.id]" class="btn btn-accent btn-sm">Découvrir la fiche</a>
-                    </div>
-                  </div>
-                </div>
-              </article>
-            } @else {
-              <app-pro-card
-                class="card-enter"
-                [style.animation-delay.ms]="idx * 40"
-                [pro]="pro"
-                [favoritable]="auth.userRole() === 'ORGANIZER'"
-                [favorite]="favoriteIds().has(pro.id)"
-                (favoriteToggle)="toggleFavorite($event)"
-              />
-            }
-          }
-        </div>
-      }
-    </section>
-  </div>
-
-  @if (!mobileFiltersOpen() && showMobileFab()) {
-    <button
-      type="button"
-      class="mobile-fab-filter"
-      (click)="openMobileFilters()"
-      aria-label="Ouvrir les filtres de recherche"
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="6" x2="20" y2="6"/><line x1="7" y1="12" x2="17" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
-      <span>Filtres</span>
-      @if (activeChips().length > 0) {
-        <span class="fab-dot">{{ activeChips().length }}</span>
-      }
-    </button>
-  }
+    }
+  </section>
 </div>

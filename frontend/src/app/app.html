@@ -1,6 +1,6 @@
 <a href="#main-content" class="skip-link" (click)="skipToContent($event)">Aller au contenu principal</a>
 
-<header class="navbar" [class.scrolled]="scrolled()" [class.home-top]="isHome() && !scrolled()">
+<header class="navbar">
   <div class="container nav-inner">
     <a routerLink="/" class="brand" (click)="closeMenus()">
       <span class="brand-mark" aria-hidden="true">
@@ -14,12 +14,12 @@
     </a>
 
     <nav class="nav-center" aria-label="Navigation principale">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
-      <a routerLink="/explore" routerLinkActive="active">Explorer</a>
+      <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
+      <a routerLink="/explore" routerLinkActive="active" ariaCurrentWhenActive="page">Explorer</a>
       @if (auth.isAuthenticated()) {
-        <a [routerLink]="auth.getDashboardRoute()" routerLinkActive="active">Mon espace</a>
+        <a [routerLink]="auth.getDashboardRoute()" routerLinkActive="active" ariaCurrentWhenActive="page">Mon espace</a>
       } @else {
-        <a routerLink="/devenir-prestataire" routerLinkActive="active">Devenir prestataire</a>
+        <a routerLink="/devenir-prestataire" routerLinkActive="active" ariaCurrentWhenActive="page">Devenir prestataire</a>
       }
     </nav>
 
@@ -97,7 +97,7 @@
             [class.open]="userMenuOpen()"
             (click)="toggleUserMenu()"
             [attr.aria-expanded]="userMenuOpen()"
-            aria-haspopup="menu"
+            aria-label="Menu du compte"
           >
             <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
             <span class="user-name">{{ auth.currentUser()?.firstName }}</span>
@@ -107,23 +107,23 @@
           </button>
 
           @if (userMenuOpen()) {
-            <div class="dropdown-panel user-dropdown card" role="menu">
+            <div class="dropdown-panel user-dropdown card">
               <div class="user-dropdown-head">
                 <strong>{{ auth.currentUser()?.firstName }} {{ auth.currentUser()?.lastName }}</strong>
                 <span class="muted-xs">{{ auth.currentUser()?.email }}</span>
                 <span class="badge badge-teal role-pill">{{ userRoleLabel() }}</span>
               </div>
               <div class="menu-list">
-                <a [routerLink]="auth.getDashboardRoute()" class="menu-item" role="menuitem" (click)="closeMenus()">
+                <a [routerLink]="auth.getDashboardRoute()" class="menu-item" (click)="closeMenus()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
                   Mon espace
                 </a>
-                <a routerLink="/profile" class="menu-item" role="menuitem" (click)="closeMenus()">
+                <a routerLink="/profile" class="menu-item" (click)="closeMenus()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                   Mon compte
                 </a>
                 <hr class="menu-divider" />
-                <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
+                <button type="button" class="menu-item danger" (click)="logout()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                   Déconnexion
                 </button>
@@ -161,11 +161,11 @@
   @if (mobileMenuOpen()) {
     <nav id="mobile-nav" class="mobile-drawer" aria-label="Menu mobile">
       <div class="container mobile-drawer-inner">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">Accueil</a>
-        <a routerLink="/explore" routerLinkActive="active" (click)="closeMenus()">Explorer les prestataires</a>
+        <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">Accueil</a>
+        <a routerLink="/explore" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Explorer les prestataires</a>
         @if (auth.isAuthenticated()) {
-          <a [routerLink]="auth.getDashboardRoute()" routerLinkActive="active" (click)="closeMenus()">Mon espace</a>
-          <a routerLink="/profile" routerLinkActive="active" (click)="closeMenus()">Mon compte</a>
+          <a [routerLink]="auth.getDashboardRoute()" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Mon espace</a>
+          <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Mon compte</a>
           <hr class="menu-divider" />
           <div class="mobile-user-row">
             <div class="mobile-user-meta">
@@ -178,7 +178,7 @@
             <button type="button" class="btn btn-outline btn-sm" (click)="logout()">Déconnexion</button>
           </div>
         } @else {
-          <a routerLink="/devenir-prestataire" routerLinkActive="active" (click)="closeMenus()">Devenir prestataire</a>
+          <a routerLink="/devenir-prestataire" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Devenir prestataire</a>
           <hr class="menu-divider" />
           <div class="mobile-auth-actions">
             <a routerLink="/login" class="btn btn-outline" (click)="closeMenus()">Connexion</a>
@@ -198,75 +198,18 @@
 
 <footer class="footer">
   <div class="container">
-    <div class="footer-grid">
-      <div class="footer-about">
-        <a routerLink="/" class="brand footer-brand">
-          <span class="brand-mark" aria-hidden="true">
-            <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M5 20V11a7 7 0 0 1 14 0v9" />
-              <path d="M3 20h18" />
-              <circle cx="12" cy="11" r="2.2" fill="currentColor" stroke="none" />
-            </svg>
-          </span>
-          <span class="brand-text">Event<span>Near</span></span>
-        </a>
-        <p class="footer-desc">
-          La plateforme marocaine pour trouver des prestataires événementiels vérifiés,
-          comparer vos devis en dirhams et suivre votre budget au même endroit.
-        </p>
-        <div class="footer-meta">
-          <span>
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>
-            Fès et région Fès-Meknès, Maroc
-          </span>
-          <a href="mailto:contact@eventnear.ma">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
-            contact&#64;eventnear.ma
-          </a>
-        </div>
-      </div>
-
-      <div class="footer-col">
-        <h3>Prestations</h3>
-        <ul>
-          @for (cat of footerCategories(); track cat.id) {
-            <li><a routerLink="/explore" [queryParams]="{ categoryId: cat.id }">{{ cat.name }}</a></li>
-          } @empty {
-            <li><a routerLink="/explore">Toutes les prestations</a></li>
-          }
-        </ul>
-      </div>
-
-      <div class="footer-col">
-        <h3>Espaces</h3>
-        <ul>
-          <li><a routerLink="/explore">Explorer le catalogue</a></li>
-          @if (auth.isAuthenticated()) {
-            <li><a [routerLink]="auth.getDashboardRoute()">Mon espace</a></li>
-            <li><a routerLink="/profile">Mon compte</a></li>
-          } @else {
-            <li><a routerLink="/register">Organiser un événement</a></li>
-            <li><a routerLink="/devenir-prestataire">Devenir prestataire</a></li>
-            <li><a routerLink="/login">Connexion</a></li>
-            <li><a routerLink="/forgot-password">Mot de passe oublié</a></li>
-          }
-        </ul>
-      </div>
-
-      <div class="footer-col">
-        <h3>Villes actives</h3>
-        <ul class="footer-cities">
-          @for (city of footerCities(); track city.id) {
-            <li><a routerLink="/explore" [queryParams]="{ cityId: city.id }">{{ city.name }}</a></li>
-          }
-        </ul>
-        <p class="footer-note">Déploiement progressif au Maroc.</p>
-      </div>
+    <div class="footer-inner">
+      <div><strong>EventNear</strong><p>De belles adresses pour vos événements, à Fès et au Maroc.</p></div>
+      <nav class="footer-links" aria-label="Liens utiles">
+        <a routerLink="/explore">Explorer</a>
+        <a routerLink="/devenir-prestataire">Devenir prestataire</a>
+        @if (auth.isAuthenticated()) {
+          <a [routerLink]="auth.getDashboardRoute()">Mon espace</a>
+        } @else {
+          <a routerLink="/login">Connexion</a>
+        }
+      </nav>
     </div>
-
-    <div class="footer-bottom">
-      <span>© {{ currentYear }} EventNear · Pensé à Fès, pour les fêtes du Maroc.</span>
-      <span>Tarifs transparents en dirhams (DH)</span>
-    </div>
+    <div class="footer-bottom">© {{ currentYear }} EventNear · Projet étudiant</div>
   </div>
 </footer>

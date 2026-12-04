@@ -99,8 +99,7 @@ public class ProfessionalSpaceService {
         ProfessionalProfile profile = requireProfileByEmail(email);
         validatePricing(request.priceType(), request.minPrice(), request.maxPrice());
 
-        Category category = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Catégorie introuvable"));
+        Category category = requireCategory(request.categoryId());
 
         ServiceOffering service = ServiceOffering.builder()
                 .professional(profile)
@@ -122,11 +121,9 @@ public class ProfessionalSpaceService {
         ProfessionalProfile profile = requireProfileByEmail(email);
         validatePricing(request.priceType(), request.minPrice(), request.maxPrice());
 
-        ServiceOffering service = serviceRepository.findByIdAndProfessionalId(serviceId, profile.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Prestation introuvable"));
+        ServiceOffering service = requireOwnedService(profile.getId(), serviceId);
 
-        Category category = categoryRepository.findById(request.categoryId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Catégorie introuvable"));
+        Category category = requireCategory(request.categoryId());
 
         BigDecimal newMin = request.priceType() == PriceType.ON_QUOTE ? null : request.minPrice();
         BigDecimal newMax = request.priceType() == PriceType.ON_QUOTE ? null : request.maxPrice();
@@ -154,8 +151,7 @@ public class ProfessionalSpaceService {
     @Transactional
     public void deleteService(String email, Long serviceId) {
         ProfessionalProfile profile = requireProfileByEmail(email);
-        ServiceOffering service = serviceRepository.findByIdAndProfessionalId(serviceId, profile.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Prestation introuvable"));
+        ServiceOffering service = requireOwnedService(profile.getId(), serviceId);
 
         for (ServiceImage img : service.getImages()) {
             fileStorageService.deleteIfExists(img.getStorageKey());
@@ -170,8 +166,7 @@ public class ProfessionalSpaceService {
             MultipartFile file
     ) {
         ProfessionalProfile profile = requireProfileByEmail(email);
-        ServiceOffering service = serviceRepository.findByIdAndProfessionalId(serviceId, profile.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Prestation introuvable"));
+        ServiceOffering service = requireOwnedService(profile.getId(), serviceId);
 
         FileStorageService.StoredFile stored = fileStorageService.storeServiceImage(file);
         boolean isFirst = service.getImages().isEmpty();
@@ -190,8 +185,7 @@ public class ProfessionalSpaceService {
     @Transactional
     public void deleteServiceImage(String email, Long serviceId, Long imageId) {
         ProfessionalProfile profile = requireProfileByEmail(email);
-        ServiceOffering service = serviceRepository.findByIdAndProfessionalId(serviceId, profile.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Prestation introuvable"));
+        ServiceOffering service = requireOwnedService(profile.getId(), serviceId);
 
         ServiceImage image = imageRepository.findByIdAndServiceId(imageId, service.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Image introuvable"));
@@ -238,6 +232,16 @@ public class ProfessionalSpaceService {
         }
 
         availabilityRepository.delete(availability);
+    }
+
+    private ServiceOffering requireOwnedService(Long professionalId, Long serviceId) {
+        return serviceRepository.findByIdAndProfessionalId(serviceId, professionalId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Prestation introuvable"));
+    }
+
+    private Category requireCategory(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Catégorie introuvable"));
     }
 
     private ProfessionalProfile requireProfileByEmail(String email) {

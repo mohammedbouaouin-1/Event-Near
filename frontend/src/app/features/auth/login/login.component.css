@@ -1,0 +1,17 @@
+.auth-aside {
+  background:
+    linear-gradient(165deg, rgba(50, 30, 49, 0.72) 0%, rgba(50, 30, 49, 0.9) 100%),
+    url('/images/hero-fes.jpg') center / cover no-repeat;
+  color: #fff; padding: 2.5rem 2.1rem; display: flex; flex-direction: column; justify-content: flex-end;
+}
+.aside-badge {
+  align-self: flex-start; font-size: 0.74rem; font-weight: 700; color: #f8e4ed;
+  background: rgba(255, 255, 255, 0.12); padding: 0.25rem 0.7rem; border-radius: 999px; margin-bottom: 1rem;
+}
+.auth-aside h2 { margin: 0 0 0.55rem; font-size: 1.55rem; color: #fff; }
+.aside-intro { margin: 0 0 1.5rem; color: #e5d7e2; font-size: 0.91rem; line-height: 1.58; }
+.links-col {
+  margin-top: 1.35rem; display: flex; flex-direction: column; align-items: center;
+  gap: 0.45rem; font-size: 0.89rem; color: var(--muted);
+}
+.links-col a { color: var(--teal-dark); font-weight: 600; }

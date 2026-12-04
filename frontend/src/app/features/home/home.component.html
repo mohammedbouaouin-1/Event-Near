@@ -1,0 +1,88 @@
+<div class="container home">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">Fès · Maroc</p>
+      <h1>De belles fêtes,<br>de <em>bonnes adresses.</em></h1>
+      <p class="intro">Un mariage, un anniversaire ou une rencontre ? Trouvez les prestataires qui feront de votre journée un moment à part.</p>
+      <div class="actions">
+        <a routerLink="/explore" class="btn btn-primary">Trouver un prestataire <span aria-hidden="true">→</span></a>
+        @if (auth.isAuthenticated()) {
+          <a [routerLink]="auth.getDashboardRoute()" class="btn btn-outline">Mon espace</a>
+        } @else {
+          <a routerLink="/register" class="btn btn-outline">Préparer ma fête</a>
+        }
+      </div>
+      <p class="small-note">Comparez les devis et suivez votre budget en dirhams.</p>
+    </div>
+    <figure class="hero-photo">
+      <img src="/images/hero-fes.jpg" alt="Riad décoré pour une réception à Fès" width="680" height="620" fetchpriority="high">
+      <figcaption>Les moments qui comptent, près de chez vous.</figcaption>
+    </figure>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><p class="eyebrow">Les essentiels</p><h2>Pour chaque envie, une adresse.</h2></div>
+      <a routerLink="/explore" class="more">Tout explorer →</a>
+    </div>
+    @if (loadingCats()) {
+      <p class="status" role="status">Chargement des prestations…</p>
+    } @else if (categoryError()) {
+      <div class="card status" role="alert">
+        Impossible de charger les catégories.
+        <button class="btn btn-outline btn-sm" (click)="loadCategories()">Réessayer</button>
+      </div>
+    } @else {
+      <div class="categories">
+        @for (cat of categories(); track cat.id) {
+          <a routerLink="/explore" [queryParams]="{ categoryId: cat.id }" class="category">
+            <img [src]="categoryImage(cat.slug)" alt="" width="300" height="180" loading="lazy">
+            <div><h3>{{ cat.name }}</h3><span aria-hidden="true">↗</span></div>
+          </a>
+        } @empty {
+          <p class="status">Aucune catégorie disponible pour le moment.</p>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><p class="eyebrow">Le carnet d'adresses</p><h2>Des prestataires à découvrir.</h2></div>
+      <a routerLink="/explore" class="more">Voir le catalogue →</a>
+    </div>
+    @if (loadingPros()) {
+      <p class="status" role="status">Chargement des profils…</p>
+    } @else if (proError()) {
+      <div class="card status" role="alert">
+        Le catalogue est momentanément indisponible.
+        <button class="btn btn-outline btn-sm" (click)="loadProfessionals()">Réessayer</button>
+      </div>
+    } @else {
+      <div class="pro-grid">
+        @for (pro of featuredPros(); track pro.id) {
+          <app-pro-card [pro]="pro" [compact]="true" />
+        } @empty {
+          <p class="status">Aucun prestataire disponible pour le moment.</p>
+        }
+      </div>
+    }
+  </section>
+
+  <section class="guide section">
+    <p class="eyebrow">À votre rythme</p>
+    <h2>Votre fête, en trois étapes.</h2>
+    <div class="steps">
+      <article><span>01</span><h3>Explorez</h3><p>Choisissez les services qui correspondent à vos envies.</p></article>
+      <article><span>02</span><h3>Comparez</h3><p>Demandez des devis selon votre date et votre budget.</p></article>
+      <article><span>03</span><h3>Organisez</h3><p>Retrouvez vos réservations dans votre espace personnel.</p></article>
+    </div>
+  </section>
+
+  @if (!auth.isAuthenticated()) {
+    <section class="join">
+      <div><h2>Vous créez de beaux événements ?</h2><p>Présentez votre savoir-faire aux organisateurs de votre région.</p></div>
+      <a routerLink="/devenir-prestataire" class="btn btn-primary">Devenir prestataire →</a>
+    </section>
+  }
+</div>
