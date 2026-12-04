@@ -39,3 +39,5 @@ L'envoi d'email de récupération de mot de passe n'est pas implémenté ; l'int
 La lecture des captures a révélé un tableau de professionnels trop comprimé sur mobile ; une largeur minimale et un défilement local sont ajoutés pour le rendre lisible. La correction doit être vérifiée lors de la prochaine exécution.
 
 Audit npm de cette exécution : aucune vulnérabilité dans les dépendances de production, 12 dans l'ensemble des dépendances (10 modérées, 1 élevée, 1 critique). Certaines corrections nécessitent une évolution majeure des outils ; ne pas appliquer automatiquement de mise à jour forcée. Ces alertes restent à traiter et le résultat ne constitue pas un audit de sécurité exhaustif.
+
+La correction du tableau mobile (commit 7f1e8fe) a passé la recette Chromium et les tests Java/Angular. Les fonctions de calendrier et de libellés sont ensuite isolées pour faciliter leur lecture et leurs tests. Les propositions de mises à jour npm compatibles sont examinées sans modifier automatiquement le verrou des dépendances.

@@ -6,8 +6,8 @@ import { FormsModule } from '@angular/forms';
 import { PlannerService } from '../../core/services/planner.service';
 import { ToastService } from '../../core/services/toast.service';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { formatAmount, formatBookingStatus, todayIso } from '../../core/utils/formatters';
-import { EventPlannerData, ProposalItem, ProposalStatus, QuoteRequestStatus } from '../../core/models/planner.models';
+import { formatAmount, formatBookingStatus, formatProposalStatus, todayIso } from '../../core/utils/formatters';
+import { EventPlannerData, ProposalItem, QuoteRequestStatus } from '../../core/models/planner.models';
 import { EventServiceStatus } from '../../core/models/event.models';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 
@@ -264,15 +264,6 @@ export class EventPlannerComponent implements OnInit {
     return labels[status];
   }
 
-  formatProposalStatus(status: ProposalStatus): string {
-    const labels: Record<ProposalStatus, string> = {
-      PENDING: 'En attente',
-      ACCEPTED: 'Acceptée',
-      REJECTED: 'Refusée',
-      WITHDRAWN: 'Retirée',
-      EXPIRED: 'Expirée'
-    };
-    return labels[status];
-  }
+  readonly formatProposalStatus = formatProposalStatus;
 
 }

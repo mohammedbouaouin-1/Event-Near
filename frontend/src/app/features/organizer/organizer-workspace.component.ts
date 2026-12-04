@@ -77,15 +77,15 @@ export class OrganizerWorkspaceComponent implements OnInit {
     return `Il vous reste ${remaining.length} prestation(s) à finaliser pour ${main.title}.`;
   });
 
-  protected readonly selectedEventTypeName = computed(() => {
+  selectedEventTypeName(): string {
     const id = Number(this.eventForm.controls.eventTypeId.value);
     return this.eventTypes().find((t) => t.id === id)?.name ?? '-';
-  });
+  }
 
-  protected readonly selectedCityName = computed(() => {
+  selectedCityName(): string {
     const id = Number(this.eventForm.controls.cityId.value);
     return this.cities().find((c) => c.id === id)?.name ?? '-';
-  });
+  }
 
   protected readonly selectedCategoryNames = computed(() => {
     const ids = this.selectedCategories();

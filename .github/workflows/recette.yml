@@ -44,6 +44,15 @@ jobs:
           done
           cat ../backend-recette.log
           exit 1
+      - name: Examiner les mises à jour npm compatibles
+        working-directory: frontend
+        run: |
+          mkdir -p recette
+          npm audit fix --package-lock-only --ignore-scripts > recette/audit-fix.log 2>&1 || true
+          git diff -- package-lock.json > recette/package-lock.patch
+          git diff --stat -- package-lock.json
+          git diff -- package-lock.json
+          git restore package-lock.json
       - name: Préparer Angular et Chromium
         working-directory: frontend
         run: |

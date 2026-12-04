@@ -18,9 +18,9 @@ import {
   ServiceOffering,
   VerificationStatus
 } from '../../core/models/professional.models';
-import { BookingItem, ProposalItem, ProposalStatus, QuoteRequestItem } from '../../core/models/planner.models';
+import { BookingItem, ProposalItem, QuoteRequestItem } from '../../core/models/planner.models';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { formatBookingStatus, getInitials } from '../../core/utils/formatters';
+import { formatBookingStatus, formatProposalStatus, getInitials } from '../../core/utils/formatters';
 import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { KpiCardComponent } from '../../shared/components/kpi-card.component';
 
@@ -554,16 +554,7 @@ export class ProWorkspaceComponent implements OnInit {
     });
   }
 
-  formatProposalStatus(status: ProposalStatus): string {
-    const labels: Record<ProposalStatus, string> = {
-      PENDING: 'En attente',
-      ACCEPTED: 'Acceptée',
-      REJECTED: 'Refusée',
-      WITHDRAWN: 'Retirée',
-      EXPIRED: 'Expirée'
-    };
-    return labels[status] ?? status;
-  }
+  readonly formatProposalStatus = formatProposalStatus;
 
   private refreshProposals(): void {
     this.plannerService.listProProposals().subscribe({ next: (list) => this.proposals.set(list), error: () => {} });

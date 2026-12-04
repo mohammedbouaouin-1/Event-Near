@@ -19,18 +19,11 @@ import {
 import { EventItem } from '../../../core/models/event.models';
 import { ProCardComponent } from '../../../shared/components/pro-card.component';
 import { formatAmount, getInitials, todayIso } from '../../../core/utils/formatters';
+import { buildCalendar, hasPriceRange, type CalendarCell } from './detail-utils';
 
 interface GalleryPhoto {
   url: string;
   caption: string;
-}
-
-interface CalendarCell {
-  iso: string;
-  day: number;
-  isPast: boolean;
-  isToday: boolean;
-  unavailableStatus: AvailabilityStatus | null;
 }
 
 interface RatingBar {
@@ -165,7 +158,7 @@ export class ProfessionalDetailComponent implements OnInit {
     const offer = this.estimatorTargetOffer();
     if (!offer || offer.minPrice == null) return 'Sur devis';
     const minTotal = this.estimatorTotalMin();
-    if (offer.maxPrice != null && (offer.priceType === 'PER_GUEST' || offer.priceType === 'INDICATIVE' || offer.priceType === 'STARTING_FROM')) {
+    if (offer.maxPrice != null && hasPriceRange(offer.priceType)) {
       const maxBase = offer.priceType === 'PER_GUEST'
         ? Number(offer.maxPrice) * this.estimatorGuests()
         : Number(offer.maxPrice);
@@ -215,29 +208,9 @@ export class ProfessionalDetailComponent implements OnInit {
     return Array.from({ length: (firstDay + 6) % 7 }, (_, i) => i);
   });
 
-  protected readonly calendarDays = computed<CalendarCell[]>(() => {
-    const base = this.calendarBase();
-    const year = base.getFullYear();
-    const month = base.getMonth();
-    const daysCount = new Date(year, month + 1, 0).getDate();
-    const unavailable = new Map<string, AvailabilityStatus>();
-    for (const item of this.pro()?.upcomingUnavailableDates ?? []) {
-      unavailable.set(item.unavailableDate, item.status);
-    }
-
-    const cells: CalendarCell[] = [];
-    for (let day = 1; day <= daysCount; day++) {
-      const iso = `${year}-${String(month + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      cells.push({
-        iso,
-        day,
-        isPast: iso < this.todayIso,
-        isToday: iso === this.todayIso,
-        unavailableStatus: unavailable.get(iso) ?? null
-      });
-    }
-    return cells;
-  });
+  protected readonly calendarDays = computed(() =>
+    buildCalendar(this.calendarBase(), this.todayIso, this.pro()?.upcomingUnavailableDates ?? [])
+  );
 
   ngOnInit(): void {
     this.route.paramMap
@@ -535,11 +508,7 @@ export class ProfessionalDetailComponent implements OnInit {
   formatPriceMain(type: PriceType, min?: number | null, max?: number | null): string {
     if (type === 'ON_QUOTE' || min === null || min === undefined) return 'Sur devis';
     const minStr = formatAmount(min);
-    if (type === 'PER_GUEST') {
-      return max ? `${minStr} - ${formatAmount(max)} DH` : `${minStr} DH`;
-    }
-    if (type === 'INDICATIVE' && max) return `${minStr} - ${formatAmount(max)} DH`;
-    if (type === 'STARTING_FROM' && max) return `${minStr} - ${formatAmount(max)} DH`;
+    if (hasPriceRange(type) && max) return `${minStr} - ${formatAmount(max)} DH`;
     return `${minStr} DH`;
   }
 
