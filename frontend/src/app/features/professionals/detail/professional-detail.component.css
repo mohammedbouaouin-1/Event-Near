@@ -86,11 +86,11 @@
   display: inline-flex; align-items: center; gap: 0.45rem;
   padding: 0.48rem 0.9rem; border-radius: 10px;
   border: 1px solid rgba(255, 255, 255, 0.35);
-  background: rgba(15, 23, 42, 0.78); backdrop-filter: blur(8px);
+  background: rgba(72, 49, 32, 0.78); backdrop-filter: blur(8px);
   color: #fff; font-family: inherit; font-size: 0.8rem; font-weight: 600; cursor: pointer;
   transition: background-color 0.15s ease;
 }
-.all-photos-btn:hover { background: rgba(15, 23, 42, 0.94); }
+.all-photos-btn:hover { background: rgba(72, 49, 32, 0.94); }
 
 .section-index {
   display: flex; align-items: center; gap: 1.65rem; flex-wrap: wrap;
@@ -216,7 +216,7 @@
 }
 .est-head h3 { margin: 0; font-size: 1rem; }
 .est-total {
-  font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.22rem; font-weight: 800;
+  font-family: 'DM Sans', sans-serif; font-size: 1.22rem; font-weight: 800;
   color: var(--teal-dark); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .est-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; align-items: end; }
@@ -312,7 +312,7 @@
 }
 .rating-hero { display: flex; align-items: center; gap: 1rem; }
 .rating-big {
-  font-family: 'Plus Jakarta Sans', sans-serif;
+  font-family: 'DM Sans', sans-serif;
   font-size: 2.4rem; font-weight: 800; line-height: 1; color: var(--heading);
   font-variant-numeric: tabular-nums;
 }
@@ -360,7 +360,7 @@
 .quote-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
 .quote-verified { font-size: 0.74rem; font-weight: 600; color: var(--teal-dark); }
 .quote-price {
-  display: block; font-family: 'Plus Jakarta Sans', sans-serif;
+  display: block; font-family: 'DM Sans', sans-serif;
   font-size: 1.44rem; font-weight: 800; color: var(--heading); margin-top: 0.25rem;
   font-variant-numeric: tabular-nums;
 }
@@ -436,7 +436,7 @@
     display: flex; justify-content: space-between; align-items: center; gap: 1rem;
     padding: 0.78rem 1.25rem;
     background: var(--nav-bg); backdrop-filter: blur(12px);
-    border-top: 1px solid var(--border); box-shadow: 0 -6px 20px rgba(15, 23, 42, 0.08);
+    border-top: 1px solid var(--border); box-shadow: 0 -6px 20px rgba(72, 49, 32, 0.08);
   }
   .mobile-cta-price span { display: block; font-size: 0.72rem; color: var(--muted); }
   .mobile-cta-price strong { font-size: 1rem; color: var(--heading); font-variant-numeric: tabular-nums; }

@@ -82,112 +82,117 @@ public class DemoDataSeeder implements CommandLineRunner {
         }
 
         if (profileRepository.count() == 0) {
-            City meknes = cities.get("Meknès");
-            City ifrane = cities.get("Ifrane");
-
-            seedPro(
-                    "palais.zellige@demo.eventnear.ma", "Karim", "Tazi", "0661102030",
-                    "Palais Zellige Fès",
-                    "Salle de réception traditionnelle et moderne pouvant accueillir jusqu'à 350 invités au cœur de Fès.",
-                    fes, "Route d'Imouzzer, Fès", "@palaiszellige",
-                    meknes != null ? List.of(meknes) : List.of(),
-                    categories.get("salle"), "Location Salle Complète (Soirée)",
-                    "Salle climatisée, parking privé, loge mariés et sonorisation de base.",
-                    PriceType.FIXED, new BigDecimal("12000"), null,
-                    VerificationStatus.VERIFIED, BigDecimal.ZERO, 0
-            );
-
-            seedPro(
-                    "dar.elkaram@demo.eventnear.ma", "Fatima", "Fassi", "0662203040",
-                    "Traiteur Dar El Karam",
-                    "Gastronomie marocaine authentique pour mariages, fiançailles et séminaires d'entreprise.",
-                    fes, "Ville Nouvelle, Fès", "@traiteurdarelkaram",
-                    meknes != null && ifrane != null ? List.of(meknes, ifrane) : List.of(),
-                    categories.get("traiteur"), "Menu Mariage Royal (par invité)",
-                    "Entrées variées, pastilla, méchoui, fruits de saison, thé et pâtisseries marocaines avec service complet.",
-                    PriceType.PER_GUEST, new BigDecimal("180"), new BigDecimal("260"),
-                    VerificationStatus.VERIFIED, BigDecimal.ZERO, 0
-            );
-
-            seedPro(
-                    "dj.atlas@demo.eventnear.ma", "Mehdi", "Alaoui", "0663304050",
-                    "DJ Atlas Fès",
-                    "Animation musicale généraliste, chaabi, orientale et internationale avec éclairage scénique.",
-                    fes, "Champs de Course, Fès", "@djatlasfes",
-                    meknes != null ? List.of(meknes) : List.of(),
-                    categories.get("dj-animation"), "Pack Soirée DJ + Lumière",
-                    "Installation complète, DJ jusqu'à 4h, jeux de lumières et micros sans fil.",
-                    PriceType.FIXED, new BigDecimal("3000"), null,
-                    VerificationStatus.VERIFIED, BigDecimal.ZERO, 0
-            );
-
-            seedPro(
-                    "studio.lumiere@demo.eventnear.ma", "Yasmine", "Berrada", "0664405060",
-                    "Studio Lumière Médina",
-                    "Reportage photo et film 4K pour mariages, graduations et conférences.",
-                    fes, "Avenue Hassan II, Fès", "@studiolumierefes",
-                    ifrane != null ? List.of(ifrane) : List.of(),
-                    categories.get("photo-video"), "Couverture Photo & Vidéo Journée",
-                    "2 opérateurs, 300 photos retouchées, film monté 4K et galerie privée.",
-                    PriceType.STARTING_FROM, new BigDecimal("3500"), new BigDecimal("6000"),
-                    VerificationStatus.VERIFIED, BigDecimal.ZERO, 0
-            );
-
-            seedPro(
-                    "fes.decor@demo.eventnear.ma", "Sanae", "Chraibi", "0665506070",
-                    "Fès Décor & Fleurs",
-                    "Scénographie florale, tables d'honneur, arches et éclairage d'ambiance sur mesure.",
-                    fes, "Quartier Atlas, Fès", "@fesdecorfleurs",
-                    List.of(),
-                    categories.get("decoration"), "Décoration Salle & Tables d'honneur",
-                    "Compositions florales fraîches, chemins de table, éclairage tamisé et coin photo.",
-                    PriceType.INDICATIVE, new BigDecimal("4500"), new BigDecimal("8000"),
-                    VerificationStatus.PENDING, BigDecimal.ZERO, 0
-            );
-
-            if (!userRepository.existsByEmailIgnoreCase("organisateur.demo@eventnear.ma")) {
-                User demoOrg = userRepository.save(User.builder()
-                        .email("organisateur.demo@eventnear.ma")
-                        .passwordHash(passwordEncoder.encode("Demo1234!"))
-                        .firstName("Salma")
-                        .lastName("Bennani")
-                        .phone("0660001122")
-                        .role(UserRole.ORGANIZER)
-                        .active(true)
-                        .build());
-
-                EventType mariage = eventTypes.get("mariage");
-                if (mariage != null) {
-                    Event event = Event.builder()
-                            .organizer(demoOrg)
-                            .eventType(mariage)
-                            .city(fes)
-                            .title("Mariage Salma & Youssef")
-                            .eventDate(LocalDate.now().plusDays(45))
-                            .guestCount(180)
-                            .totalBudget(new BigDecimal("35000"))
-                            .description("Réception familiale à Fès")
-                            .status(EventStatus.PLANNING)
-                            .build();
-
-                    for (String slug : List.of("salle", "traiteur", "dj-animation", "photo-video")) {
-                        Category cat = categories.get(slug);
-                        if (cat != null) {
-                            event.getServices().add(EventService.builder()
-                                    .event(event)
-                                    .category(cat)
-                                    .status(EventServiceStatus.TO_SEARCH)
-                                    .build());
-                        }
-                    }
-                    eventRepository.save(event);
-                }
-            }
-
-            log.info("Données de démonstration pour Fès initialisées (5 prestataires + 1 organisateur démo).");
+            seedInitialCatalog(fes, cities, categories, eventTypes);
         }
 
         enrichDemoProviders(fes, categories, eventTypes);
+    }
+
+    private void seedInitialCatalog(City fes, Map<String, City> cities,
+                                    Map<String, Category> categories, Map<String, EventType> eventTypes) {
+        City meknes = cities.get("Meknès");
+        City ifrane = cities.get("Ifrane");
+
+        seedPro(
+                "palais.zellige@demo.eventnear.ma", "Karim", "Tazi", "0661102030",
+                "Palais Zellige Fès",
+                "Salle de réception traditionnelle et moderne pouvant accueillir jusqu'à 350 invités au cœur de Fès.",
+                fes, "Route d'Imouzzer, Fès", "@palaiszellige",
+                meknes != null ? List.of(meknes) : List.of(),
+                categories.get("salle"), "Location Salle Complète (Soirée)",
+                "Salle climatisée, parking privé, loge mariés et sonorisation de base.",
+                PriceType.FIXED, new BigDecimal("12000"), null,
+                VerificationStatus.VERIFIED, BigDecimal.ZERO, 0
+        );
+
+        seedPro(
+                "dar.elkaram@demo.eventnear.ma", "Fatima", "Fassi", "0662203040",
+                "Traiteur Dar El Karam",
+                "Gastronomie marocaine authentique pour mariages, fiançailles et séminaires d'entreprise.",
+                fes, "Ville Nouvelle, Fès", "@traiteurdarelkaram",
+                meknes != null && ifrane != null ? List.of(meknes, ifrane) : List.of(),
+                categories.get("traiteur"), "Menu Mariage Royal (par invité)",
+                "Entrées variées, pastilla, méchoui, fruits de saison, thé et pâtisseries marocaines avec service complet.",
+                PriceType.PER_GUEST, new BigDecimal("180"), new BigDecimal("260"),
+                VerificationStatus.VERIFIED, BigDecimal.ZERO, 0
+        );
+
+        seedPro(
+                "dj.atlas@demo.eventnear.ma", "Mehdi", "Alaoui", "0663304050",
+                "DJ Atlas Fès",
+                "Animation musicale généraliste, chaabi, orientale et internationale avec éclairage scénique.",
+                fes, "Champs de Course, Fès", "@djatlasfes",
+                meknes != null ? List.of(meknes) : List.of(),
+                categories.get("dj-animation"), "Pack Soirée DJ + Lumière",
+                "Installation complète, DJ jusqu'à 4h, jeux de lumières et micros sans fil.",
+                PriceType.FIXED, new BigDecimal("3000"), null,
+                VerificationStatus.VERIFIED, BigDecimal.ZERO, 0
+        );
+
+        seedPro(
+                "studio.lumiere@demo.eventnear.ma", "Yasmine", "Berrada", "0664405060",
+                "Studio Lumière Médina",
+                "Reportage photo et film 4K pour mariages, graduations et conférences.",
+                fes, "Avenue Hassan II, Fès", "@studiolumierefes",
+                ifrane != null ? List.of(ifrane) : List.of(),
+                categories.get("photo-video"), "Couverture Photo & Vidéo Journée",
+                "2 opérateurs, 300 photos retouchées, film monté 4K et galerie privée.",
+                PriceType.STARTING_FROM, new BigDecimal("3500"), new BigDecimal("6000"),
+                VerificationStatus.VERIFIED, BigDecimal.ZERO, 0
+        );
+
+        seedPro(
+                "fes.decor@demo.eventnear.ma", "Sanae", "Chraibi", "0665506070",
+                "Fès Décor & Fleurs",
+                "Scénographie florale, tables d'honneur, arches et éclairage d'ambiance sur mesure.",
+                fes, "Quartier Atlas, Fès", "@fesdecorfleurs",
+                List.of(),
+                categories.get("decoration"), "Décoration Salle & Tables d'honneur",
+                "Compositions florales fraîches, chemins de table, éclairage tamisé et coin photo.",
+                PriceType.INDICATIVE, new BigDecimal("4500"), new BigDecimal("8000"),
+                VerificationStatus.PENDING, BigDecimal.ZERO, 0
+        );
+
+        if (!userRepository.existsByEmailIgnoreCase("organisateur.demo@eventnear.ma")) {
+            User demoOrg = userRepository.save(User.builder()
+                    .email("organisateur.demo@eventnear.ma")
+                    .passwordHash(passwordEncoder.encode("Demo1234!"))
+                    .firstName("Salma")
+                    .lastName("Bennani")
+                    .phone("0660001122")
+                    .role(UserRole.ORGANIZER)
+                    .active(true)
+                    .build());
+
+            EventType mariage = eventTypes.get("mariage");
+            if (mariage != null) {
+                Event event = Event.builder()
+                        .organizer(demoOrg)
+                        .eventType(mariage)
+                        .city(fes)
+                        .title("Mariage Salma & Youssef")
+                        .eventDate(LocalDate.now().plusDays(45))
+                        .guestCount(180)
+                        .totalBudget(new BigDecimal("35000"))
+                        .description("Réception familiale à Fès")
+                        .status(EventStatus.PLANNING)
+                        .build();
+
+                for (String slug : List.of("salle", "traiteur", "dj-animation", "photo-video")) {
+                    Category cat = categories.get(slug);
+                    if (cat != null) {
+                        event.getServices().add(EventService.builder()
+                                .event(event)
+                                .category(cat)
+                                .status(EventServiceStatus.TO_SEARCH)
+                                .build());
+                    }
+                }
+                eventRepository.save(event);
+            }
+        }
+
+        log.info("Données de démonstration pour Fès initialisées (5 prestataires + 1 organisateur démo).");
     }
 
     private void seedPro(

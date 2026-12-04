@@ -1,0 +1,93 @@
+<article class="card pro-card">
+  <div class="cover">
+    @if (image(); as url) {
+      <img class="img-primary" [src]="url" alt="" loading="lazy" decoding="async" />
+    } @else {
+      <span class="initials" aria-hidden="true">{{ initials() }}</span>
+    }
+
+    <div class="cover-top">
+      <div class="cover-badges">
+        @if (pro().verificationStatus === 'VERIFIED') {
+          <span class="verified-pill">
+            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 12.5 4.5 4.5L19 7.5"/></svg>
+            Vérifié
+          </span>
+        }
+      </div>
+
+      @if (favoritable()) {
+        <button
+          type="button"
+          class="fav-btn"
+          [class.active]="favorite()"
+          (click)="favoriteToggle.emit(pro().id)"
+          [attr.aria-pressed]="favorite()"
+          [attr.aria-label]="(favorite() ? 'Retirer des favoris : ' : 'Ajouter aux favoris : ') + pro().businessName"
+        >
+          <svg width="16" height="16" viewBox="0 0 24 24" [attr.fill]="favorite() ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>
+          </svg>
+        </button>
+      }
+    </div>
+  </div>
+
+  <div class="body">
+    <div class="kicker-row">
+      <p class="kicker">{{ pro().categories[0] || 'Prestation' }} · {{ pro().primaryCityName }}</p>
+      @if (pro().isDemo) {
+        <span class="demo-tag">Démo</span>
+      }
+    </div>
+
+    <div class="head">
+      <h3>
+        <a class="stretched" [routerLink]="['/professionals', pro().id]">{{ pro().businessName }}</a>
+      </h3>
+      @if (pro().reviewCount > 0) {
+        <span class="rating" [attr.aria-label]="'Note ' + (pro().averageRating | number:'1.1-1') + ' sur 5, ' + pro().reviewCount + ' avis'">
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2l3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1L12 2z"/></svg>
+          {{ pro().averageRating | number:'1.1-1' }}
+          <small>({{ pro().reviewCount }})</small>
+        </span>
+      } @else {
+        <span class="badge badge-new">Nouveau</span>
+      }
+    </div>
+
+    @if (!compact()) {
+      @if (pro().interventionCities.length > 1) {
+        <p class="meta">Se déplace à {{ pro().interventionCities.join(' · ') }}</p>
+      }
+
+      @if (pro().categories.length > 1) {
+        <div class="tags">
+          @for (cat of pro().categories; track cat) {
+            <span class="badge">{{ cat }}</span>
+          }
+        </div>
+      }
+
+      @if (pro().description) {
+        <p class="desc">{{ pro().description }}</p>
+      }
+    }
+
+    <div class="footer">
+      <div class="price">
+        @if (pro().startingPrice != null) {
+          <span>À partir de</span>
+          <strong>{{ pro().startingPrice | number:'1.0-0' }} DH</strong>
+        } @else {
+          <span>Tarification</span>
+          <strong>Sur devis</strong>
+        }
+      </div>
+      <span class="go" aria-hidden="true">
+        Voir la fiche
+        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </span>
+    </div>
+  </div>
+</article>

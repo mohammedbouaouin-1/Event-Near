@@ -48,3 +48,22 @@ cd backend
 cd frontend
 npm run build
 ```
+
+## Organisation du code
+
+- `frontend/src/app/features/` : pages de l'application. Chaque page sépare le TypeScript (logique), le HTML (structure) et le CSS (présentation).
+- `frontend/src/app/core/` : modèles, appels à l'API, authentification et outils communs.
+- `frontend/src/app/shared/` : composants réutilisables, notamment la carte d'un prestataire.
+- `frontend/src/styles.css` : couleurs, typographie, boutons et formulaires communs. Les anciens noms de variables de couleur sont conservés pour rester compatibles avec les autres pages.
+- `backend/src/main/java/ma/eventnear/` : contrôleurs REST, services métier, entités JPA et repositories.
+
+### Parcours à vérifier après une modification
+
+1. Accueil : catégories et prestataires visibles, navigation vers le catalogue.
+2. Catalogue : recherche, ville, catégorie, budget, date, note, tri et réinitialisation. Les filtres s'appliquent avec le bouton Rechercher et sont conservés dans l'URL.
+3. Compte organisateur : connexion, favoris, création d'un événement, devis et réservation.
+4. Compte professionnel : gestion des prestations et réponse aux demandes.
+5. Compte administrateur : validation des profils et modération des avis.
+6. Affichage sur ordinateur et téléphone, en mode clair et sombre.
+
+Les comptes de démonstration sont destinés au développement local, pas à la production.
