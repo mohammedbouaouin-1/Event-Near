@@ -5,24 +5,14 @@ import { ProfessionalCard } from '../../core/models/professional.models';
 import { ProfessionalService } from '../../core/services/professional.service';
 import { getInitials } from '../../core/utils/formatters';
 
-const COVER_GRADIENTS = [
-  'linear-gradient(135deg, #0b1f3a 0%, #0d9488 100%)',
-  'linear-gradient(135deg, #1b365d 0%, #c26a3d 100%)',
-  'linear-gradient(135deg, #134e4a 0%, #0f766e 100%)',
-  'linear-gradient(135deg, #1e293b 0%, #d97706 100%)'
-];
-
 @Component({
   selector: 'app-pro-card',
   imports: [RouterLink, DecimalPipe],
   template: `
     <article class="card pro-card">
-      <div class="cover" [class.has-photo]="!!image()" [style.background]="image() ? null : gradient()">
+      <div class="cover">
         @if (image(); as url) {
-          <img class="img-primary" [src]="url" alt="" [style.view-transition-name]="'pro-cover-' + pro().id" loading="lazy" decoding="async" />
-          @if (secondaryImage(); as secondUrl) {
-            <img class="img-secondary" [src]="secondUrl" alt="" loading="lazy" decoding="async" aria-hidden="true" />
-          }
+          <img class="img-primary" [src]="url" alt="" loading="lazy" decoding="async" />
         } @else {
           <span class="initials" aria-hidden="true">{{ initials() }}</span>
         }
@@ -118,21 +108,14 @@ const COVER_GRADIENTS = [
     .pro-card {
       position: relative; height: 100%; padding: 0; overflow: hidden;
       display: flex; flex-direction: column;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+      transition: border-color 0.18s ease;
     }
-    .pro-card:hover { transform: translateY(-4px); box-shadow: var(--shadow); border-color: var(--teal); }
+    .pro-card:hover { border-color: var(--teal); }
     .pro-card:focus-within { border-color: var(--teal); }
 
     .cover { position: relative; height: 215px; overflow: hidden; display: flex; align-items: center; justify-content: center; background: var(--surface-soft); }
-    .cover.has-photo::after {
-      content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none;
-      background: linear-gradient(180deg, rgba(10, 22, 38, 0.24) 0%, transparent 40%, rgba(10, 22, 38, 0.14) 100%);
-    }
     .cover img { position: relative; z-index: 1; width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.55s ease, opacity 0.42s ease; }
-    .cover .img-secondary { position: absolute; inset: 0; z-index: 1; opacity: 0; pointer-events: none; }
-    .pro-card:hover .cover .img-primary { transform: scale(1.04); }
-    .pro-card:hover .cover .img-secondary { opacity: 1; transform: scale(1.04); }
-    .initials { position: relative; z-index: 1; font-family: 'Plus Jakarta Sans', sans-serif; font-size: 2.2rem; font-weight: 800; color: rgba(255,255,255,0.92); }
+    .initials { position: relative; z-index: 1; font-family: 'Lora', Georgia, serif; font-size: 2.2rem; font-weight: 800; color: var(--heading); }
 
     .cover-top {
       position: absolute; z-index: 3; top: 12px; left: 12px; right: 12px;
@@ -148,7 +131,7 @@ const COVER_GRADIENTS = [
     }
     .fav-btn {
       pointer-events: auto; width: 36px; height: 36px; border-radius: 50%; border: none;
-      background: rgba(255, 255, 255, 0.94); color: #0b1f3a;
+      background: rgba(255, 255, 255, 0.94); color: #493629;
       display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
       box-shadow: 0 2px 8px rgba(0,0,0,0.18);
       transition: transform 0.15s ease, color 0.15s ease;
@@ -207,7 +190,5 @@ export class ProCardComponent {
   readonly favoriteToggle = output<number>();
 
   protected readonly image = computed(() => this.proService.resolveImageUrl(this.pro().coverImageUrl));
-  protected readonly secondaryImage = computed(() => this.proService.resolveImageUrl(this.pro().secondaryImageUrl));
   protected readonly initials = computed(() => getInitials(this.pro().businessName));
-  protected readonly gradient = computed(() => COVER_GRADIENTS[this.pro().id % COVER_GRADIENTS.length]);
 }
