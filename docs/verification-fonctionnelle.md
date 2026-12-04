@@ -4,7 +4,7 @@ Les tests automatisés utilisent MockMvc, H2 et Angular/Vitest. Ils ne remplacen
 
 ## Démarrage local
 
-Depuis la racine : `docker compose up -d`. Dans un terminal backend : `./mvnw spring-boot:run` (Windows : `.\mvnw.cmd spring-boot:run`). Dans un terminal frontend : `npm ci` puis `npm start`. Ouvrir http://localhost:4200.
+Depuis la racine : `docker compose up -d`. Dans un terminal ouvert dans `backend/` : `./mvnw spring-boot:run` (Windows : `.\mvnw.cmd spring-boot:run`). Dans un autre terminal ouvert dans `frontend/` : `npm ci` puis `npm start`. Ouvrir http://localhost:4200.
 
 ## Parcours manuels à valider
 
@@ -30,4 +30,4 @@ Sur ordinateur (1440 px), tablette (768 px) et téléphone (390 px) : accueil, c
 
 ## Limites connues
 
-L'envoi d'email de récupération de mot de passe n'est pas implémenté. Les tests H2 ne valident pas toutes les particularités PostgreSQL. Le rendu visuel et les parcours dans le navigateur restent à confirmer manuellement.
+L'envoi d'email de récupération de mot de passe n'est pas implémenté ; l'interface l'indique et ne lance plus de demande sans livraison. Les tests H2 ne valident pas toutes les particularités PostgreSQL. Le rendu visuel et les parcours dans le navigateur restent à confirmer manuellement.

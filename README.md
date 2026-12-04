@@ -1,84 +1,112 @@
 # EventNear
 
-Plateforme web de mise en relation et de gestion des prestations événementielles (lancement à Fès, extensible à plusieurs villes du Maroc).
+EventNear est une plateforme de recherche de prestataires et d'organisation d'événements au Maroc, avec un catalogue initial à Fès. L'organisateur peut comparer des devis, réserver des services et suivre son budget au même endroit.
 
-## Stack technique
-- **Backend** : Spring Boot 3.4, Java 17, Spring Security (JWT), Spring Data JPA, Flyway, OpenAPI/Swagger
-- **Frontend** : Angular 21, TypeScript, Reactive Forms
-- **Base de données** : PostgreSQL 16 (Docker)
+## Fonctionnalités
 
-## Documentation
-- [Conception UML et règles métier](docs/01-conception-uml.md)
-- [Spécification API REST](docs/04-api-endpoints-mvp.md)
-- [Schéma SQL (Flyway V1)](backend/src/main/resources/db/migration/V1__init_schema.sql)
-- [Données initiales (Flyway V2)](backend/src/main/resources/db/migration/V2__seed_fes.sql)
+- **Visiteur** : consulter le catalogue et filtrer par ville, prestation, budget, date et note.
+- **Organisateur** : gérer ses événements, ses favoris, ses devis, ses réservations et ses avis.
+- **Prestataire** : publier des offres, gérer ses disponibilités et répondre aux demandes.
+- **Administrateur** : vérifier les profils, gérer les référentiels et modérer les avis.
 
-## Installation et lancement en local
+## Installation locale (Windows)
 
-### 1. Base de données PostgreSQL
+Prérequis : Java 17, Node.js 22 (22.12 ou plus récent), npm, Git et Docker avec Compose. Maven est fourni par le wrapper du projet.
+
 ```powershell
+git clone -b refonte-etudiante https://github.com/mohammedbouaouin-1/Event-Near.git
+cd Event-Near
 docker compose up -d
 ```
 
-### 2. Backend (port 8081)
+Ouvrir un terminal depuis la racine du projet pour démarrer le backend :
+
 ```powershell
 cd backend
 .\mvnw.cmd spring-boot:run
 ```
-- Documentation Swagger : http://localhost:8081/swagger-ui.html
-- Compte administrateur par défaut (dev) : `admin@eventnear.ma` / `Admin1234!`
-- Compte organisateur démo : `organisateur.demo@eventnear.ma` / `Demo1234!`
-- Comptes pros démo Fès : `dj.atlas@demo.eventnear.ma`, `palais.zellige@demo.eventnear.ma`, `dar.elkaram@demo.eventnear.ma` (`Demo1234!`)
 
-### 3. Frontend (port 4200)
+Ouvrir un second terminal depuis la racine pour démarrer Angular :
+
 ```powershell
 cd frontend
-npm install
+npm ci
 npm start
 ```
-- Interface web : http://localhost:4200
 
-## Tests et build
-```powershell
-# Backend
-cd backend
-.\mvnw.cmd test
+- Application : http://localhost:4200
+- Documentation API Swagger : http://localhost:8081/swagger-ui.html
 
-# Frontend
-cd frontend
-npm run build
-```
+Sur Linux ou macOS, utiliser `./mvnw spring-boot:run` à la place de la commande Windows. Flyway crée les tables et les données de référence au démarrage du backend.
+
+### Comptes de démonstration (base locale)
+
+| Rôle | Email | Mot de passe |
+|---|---|---|
+| Organisateur | organisateur.demo@eventnear.ma | Demo1234! |
+| Prestataire | dj.atlas@demo.eventnear.ma | Demo1234! |
+| Administrateur | admin@eventnear.ma | Admin1234! |
+
+Les comptes sont initialisés sur une base locale neuve. Ne pas utiliser ces identifiants en production.
 
 ## Organisation du code
 
-- `frontend/src/app/features/` : pages de l'application. Chaque page sépare le TypeScript (logique), le HTML (structure) et le CSS (présentation).
-- `frontend/src/app/core/` : modèles, appels à l'API, authentification et outils communs.
-- `frontend/src/app/shared/` : composants réutilisables, notamment la carte d'un prestataire.
-- `frontend/src/styles.css` : couleurs, typographie, boutons et formulaires communs. Les anciens noms de variables de couleur sont conservés pour rester compatibles avec les autres pages.
-- `backend/src/main/java/ma/eventnear/` : contrôleurs REST, services métier, entités JPA et repositories.
+```text
+Event-Near/
+  frontend/
+    src/app/
+      features/       Pages Angular (TS, HTML, CSS)
+      core/           Modèles, services HTTP, authentification
+      shared/         Composants communs
+    src/styles.css    Styles et couleurs communs
+  backend/
+    src/main/java/ma/eventnear/
+      controller/     Endpoints REST
+      service/        Règles métier
+      repository/     Accès à la base
+      domain/         Entités JPA et énumérations
+      dto/            Données échangées avec Angular
+      security/       JWT et authentification
+    src/main/resources/db/migration/
+    src/test/         Tests Java
+  docs/
+  docker-compose.yml
+```
 
-### Parcours à vérifier après une modification
+Angular 21 et TypeScript appellent une API Spring Boot 3.4 (Java 17). Les services métier utilisent Spring Data JPA pour accéder à PostgreSQL 16. Spring Security contrôle les rôles via JWT.
 
-1. Accueil : catégories et prestataires visibles, navigation vers le catalogue.
-2. Catalogue : recherche, ville, catégorie, budget, date, note, tri et réinitialisation. Les filtres s'appliquent avec le bouton Rechercher et sont conservés dans l'URL.
-3. Compte organisateur : connexion, favoris, création d'un événement, devis et réservation.
-4. Compte professionnel : gestion des prestations et réponse aux demandes.
-5. Compte administrateur : validation des profils et modération des avis.
-6. Affichage sur ordinateur et téléphone, en mode clair et sombre.
+Le parcours principal est : événement → besoin → demande de devis → proposition → acceptation → confirmation → prestation terminée → avis. Le budget confirmé et les disponibilités suivent les réservations.
 
-Les comptes de démonstration sont destinés au développement local, pas à la production.
+Le filtre budgétaire est indicatif : les offres sur devis et les prix de départ jusqu'à 20 % au-dessus du montant restent visibles.
 
-### Identité visuelle
+## Vérifications
 
-La palette prune, rose framboise et champagne s'inspire des réceptions et des événements. Les couleurs de validation et d'erreur restent distinctes. Le budget du catalogue est indicatif : la recherche accepte les tarifs de départ jusqu'à 20 % au-dessus du montant et les prestations sur devis. L'estimation finale dépend du nombre d'invités et des options.
+Depuis deux terminaux distincts :
 
-### Vérification automatique
+```powershell
+# Terminal backend
+cd backend
+.\mvnw.cmd test
 
-Le workflow GitHub Actions `Vérification EventNear` lance le build et les tests Angular ainsi que les tests Maven à chaque modification sur la branche de refonte ou sur `main`. Les résultats sont consultables dans l'onglet Actions. Le rendu visuel reste à contrôler dans un navigateur local.
+# Terminal frontend (depuis la racine)
+cd frontend
+npm run build
+npm test -- --watch=false
+```
 
-### Organisation des règles métier
+GitHub Actions exécute les mêmes vérifications sur les modifications du projet. Les tests backend utilisent H2 ; ils ne remplacent pas les essais avec PostgreSQL et dans un navigateur.
 
-- `EventManagementService` : création, modification et suppression d'événements, contrôle du propriétaire et des besoins.
-- `ProfessionalSpaceService` : gestion des prestations, prix, photos et disponibilités du professionnel.
-- `QuoteAndBookingService` : demande de devis, proposition, réservation et notifications. L'état d'un besoin est recalculé dans l'ordre réservation confirmée, réservation en attente, proposition, demande, recherche.
-- `AuthService` et `SecurityConfig` : authentification, rôles et mots de passe. En production, fournir une valeur privée pour `JWT_SECRET`, ne pas utiliser les identifiants de démonstration. Le mécanisme de récupération génère un jeton haché mais ne dispose pas encore d'un service d'envoi d'email : ne pas le présenter comme une récupération opérationnelle en production.
+## Documentation
+
+- [Conception UML et règles métier](docs/01-conception-uml.md)
+- [API REST](docs/04-api-endpoints-mvp.md)
+- [Scénarios de vérification manuelle](docs/verification-fonctionnelle.md)
+- [Guide de présentation](docs/presentation-projet.md)
+
+## Limites et configuration
+
+La récupération de mot de passe par email nécessite encore un service de livraison. L'interface indique cette limite. Le changement de mot de passe depuis un compte connecté reste disponible.
+
+Les valeurs par défaut sont prévues pour le développement. Avant tout déploiement, définir un secret JWT privé, des identifiants de base et d'administration distincts, désactiver les données démo (`APP_SEED_DEMO_ENABLED=false`) et configurer les origines CORS. Les propriétés d'initialisation admin sont `app.seed.admin-email` et `app.seed.admin-password`. Un administrateur déjà créé doit changer son mot de passe séparément. Le fichier .env est utilisé par Docker Compose ; les variables Spring Boot doivent aussi être fournies au processus Java si les valeurs locales sont modifiées.
+
+Le projet n'a pas été validé en production. Le contrôle visuel et la recette sur PostgreSQL restent à effectuer.

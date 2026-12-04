@@ -10,13 +10,6 @@
 }
 .auth-aside h2 { margin: 0 0 0.55rem; font-size: 1.55rem; color: #fff; }
 .aside-intro { margin: 0 0 1.5rem; color: #e5d7e2; font-size: 0.91rem; line-height: 1.58; }
-.aside-quote {
-  margin: 0; padding-top: 1.15rem; border-top: 1px solid rgba(255, 255, 255, 0.18);
-}
-.aside-quote blockquote {
-  margin: 0 0 0.5rem; font-size: 0.89rem; line-height: 1.58; color: #fff9f7; font-style: italic;
-}
-.aside-quote figcaption { font-size: 0.78rem; color: #e5d7e2; }
 .links-col {
   margin-top: 1.35rem; display: flex; flex-direction: column; align-items: center;
   gap: 0.45rem; font-size: 0.89rem; color: var(--muted);
