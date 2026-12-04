@@ -6,10 +6,10 @@
 .filters { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; box-shadow: none; }
 .filters .form-group { margin: 0; min-width: 0; }
 .keyword { grid-column: span 2; }
-.filter-actions { grid-column: span 2; display: flex; align-items: end; gap: .65rem; flex-wrap: wrap; }
+.filter-actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; align-items: center; gap: .65rem; flex-wrap: wrap; }
 .filters .error-text { grid-column: 1 / -1; margin: 0; }
 .results { margin-top: 2rem; }
-.results-heading { display: flex; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
+.results-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-bottom: 1rem; }
 .results-heading h2 { margin: 0; font-size: 1.75rem; }
 .results-heading span { color: var(--muted); font-size: .9rem; }
 .results-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.25rem; }
@@ -21,7 +21,8 @@
 }
 @media (max-width: 560px) {
   .filters, .results-grid { grid-template-columns: 1fr; }
-  .keyword, .filter-actions { grid-column: auto; }
+  .keyword { grid-column: auto; }
+  .filter-actions { grid-column: 1 / -1; }
   .filter-actions .btn { flex: 1; }
 }
 

@@ -51,7 +51,7 @@
   background: var(--surface-soft); color: var(--muted); border: 1px solid var(--border);
 }
 .srv-chip.active { background: var(--amber-soft); color: var(--amber); border-color: transparent; }
-.srv-chip.confirmed { background: var(--teal-soft); color: var(--teal-dark); border-color: transparent; }
+.srv-chip.confirmed { background: var(--success-soft); color: var(--success); border-color: transparent; }
 
 .event-foot {
   padding-top: 1rem; border-top: 1px solid var(--border);
@@ -76,14 +76,14 @@
 }
 .compact-title { display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.2rem; }
 
-.favs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 1.25rem; }
+.favs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr)); gap: 1.25rem; }
 .wizard-card { max-width: 740px; margin: 0 auto; padding: 1.75rem; border-radius: var(--radius); }
 .stepper { list-style: none; padding: 0; display: flex; gap: 0.5rem; flex-wrap: wrap; margin: 0 0 1.5rem; }
 .stepper li { padding: 0.36rem 0.85rem; border-radius: 999px; font-size: 0.82rem; background: var(--surface-soft); color: var(--muted); font-weight: 600; }
 .stepper li.active { background: var(--teal-soft); color: var(--teal-dark); }
 .stepper li.current { background: var(--navy); color: #fff; }
 .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 0.9rem; }
-.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.7rem; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 190px), 1fr)); gap: 0.7rem; }
 .cat-choice {
   display: flex; align-items: center; gap: 0.55rem; padding: 0.78rem 0.85rem;
   border: 1.5px solid var(--border); border-radius: var(--radius-sm); cursor: pointer; background: var(--surface);
@@ -103,3 +103,5 @@
   .grid-2, .recap-grid { grid-template-columns: 1fr; }
   .countdown-big { text-align: left; }
 }
+
+@media (max-width: 560px) { .wizard-card, .spotlight-event { padding: 1rem; } .wizard-actions { flex-wrap: wrap; gap: .6rem; } .event-actions { width: 100%; } .compact-title { flex-wrap: wrap; } }

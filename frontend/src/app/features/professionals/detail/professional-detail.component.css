@@ -112,7 +112,7 @@
 
 .detail-grid {
   display: grid; grid-template-columns: minmax(0, 1fr) 380px;
-  gap: 3rem; align-items: start;
+  gap: clamp(1.5rem, 3vw, 2.5rem); align-items: start;
 }
 
 .main-col { display: flex; flex-direction: column; gap: 2.5rem; min-width: 0; }
@@ -201,7 +201,7 @@
   font-family: 'DM Sans', sans-serif; font-size: 1.22rem; font-weight: 800;
   color: var(--teal-dark); font-variant-numeric: tabular-nums; white-space: nowrap;
 }
-.est-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; align-items: end; }
+.est-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr)); gap: 0.9rem; align-items: end; }
 .est-field { display: flex; flex-direction: column; gap: 0.35rem; }
 .est-field label { font-size: 0.82rem; font-weight: 600; color: var(--heading); }
 .est-label-row { display: flex; justify-content: space-between; align-items: center; font-variant-numeric: tabular-nums; }
@@ -210,7 +210,7 @@
 .est-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 
 .avail-layout {
-  display: grid; grid-template-columns: 316px 1fr; gap: 1.6rem; align-items: start;
+  display: grid; grid-template-columns: minmax(0, 316px) minmax(0, 1fr); gap: 1.6rem; align-items: start;
 }
 .cal-box { padding: 1.1rem 1.15rem; border-radius: 15px; }
 .cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem; }
@@ -433,3 +433,5 @@
   .gallery-stage .gallery-tile { flex: 0 0 100%; scroll-snap-align: start; height: 100%; }
   .section-index { gap: 1.1rem; }
 }
+
+@media (max-width: 560px) { .section-index { gap: .75rem 1rem; } .offer-card, .estimator-box { padding: 1rem; } .top-actions { flex-wrap: wrap; } .side-col { min-width: 0; } }

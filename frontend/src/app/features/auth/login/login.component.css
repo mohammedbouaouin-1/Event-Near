@@ -1,9 +1,3 @@
-.auth-shell { padding: 3rem 1.25rem; display: flex; justify-content: center; }
-.auth-split {
-  padding: 0; overflow: hidden; width: 100%; max-width: 880px;
-  border-radius: var(--radius);
-  display: grid; grid-template-columns: 1fr 1.12fr; box-shadow: var(--shadow);
-}
 .auth-aside {
   background:
     linear-gradient(165deg, rgba(50, 30, 49, 0.72) 0%, rgba(50, 30, 49, 0.9) 100%),
@@ -23,24 +17,8 @@
   margin: 0 0 0.5rem; font-size: 0.89rem; line-height: 1.58; color: #fff9f7; font-style: italic;
 }
 .aside-quote figcaption { font-size: 0.78rem; color: #e5d7e2; }
-.auth-form-pane { padding: 2.5rem 2.25rem; }
-h1 { margin: 0 0 0.25rem; font-size: 1.6rem; }
-.subtitle { margin: 0 0 1.5rem; color: var(--muted); font-size: 0.92rem; }
-.full-width { width: 100%; margin-top: 0.35rem; }
-.pw-wrap { position: relative; }
-.pw-wrap .form-control { padding-right: 2.9rem; }
-.pw-toggle {
-  position: absolute; right: 0.35rem; top: 50%; transform: translateY(-50%);
-  width: 34px; height: 34px; border: none; border-radius: var(--radius-sm); background: transparent;
-  color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-}
-.pw-toggle:hover { color: var(--heading); background: var(--surface-soft); }
 .links-col {
   margin-top: 1.35rem; display: flex; flex-direction: column; align-items: center;
   gap: 0.45rem; font-size: 0.89rem; color: var(--muted);
 }
 .links-col a { color: var(--teal-dark); font-weight: 600; }
-@media (max-width: 740px) {
-  .auth-split { grid-template-columns: 1fr; }
-  .auth-aside { display: none; }
-}

@@ -31,17 +31,12 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #963d62;
+  background: var(--teal-btn);
   color: #fff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   box-shadow: 0 2px 8px rgba(150, 61, 98, 0.22);
-  transition: transform 0.18s ease;
-}
-
-.brand:hover .brand-mark {
-  transform: scale(1.04);
 }
 
 .brand-text span {
@@ -120,7 +115,7 @@
 .nav-cta {
   min-height: 38px;
   padding: 0.45rem 1.05rem;
-  border-radius: 999px;
+  border-radius: var(--radius-sm);
   font-size: 0.87rem;
   white-space: nowrap;
 }
@@ -190,7 +185,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #963d62;
+  background: var(--teal-btn);
   color: #fff;
   display: inline-flex;
   align-items: center;
@@ -487,5 +482,17 @@
   .nav-center, .desktop-only { display: none; }
   .menu-toggle { display: inline-flex; }
   .mobile-drawer { display: block; }
-  .notif-dropdown { width: min(340px, calc(100vw - 2rem)); right: -44px; }
+  .notif-dropdown { position: fixed; top: 76px; right: 1rem; width: min(340px, calc(100vw - 2rem)); }
+}
+
+@media (max-width: 480px) {
+  .nav-inner { gap: .35rem; height: 64px; }
+  .nav-actions { gap: .1rem; }
+  .brand { font-size: 1.05rem; gap: .35rem; }
+  .brand-mark { width: 30px; height: 30px; }
+  .icon-btn { width: 34px; height: 40px; }
+  .mobile-drawer { max-height: calc(100dvh - 64px); overflow-y: auto; }
+  .mobile-user-row { flex-wrap: wrap; }
+  .mobile-user-meta { min-width: 0; overflow-wrap: anywhere; }
+  .footer { padding: 1.5rem 0; }
 }

@@ -54,7 +54,7 @@ h2 { margin: 0; font-size: 1.2rem; }
 .leg-dot.confirmed { background: var(--teal); }
 .leg-dot.pending { background: var(--sand); }
 
-.services-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 0.75rem; }
+.services-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr)); gap: 0.75rem; }
 .service-item {
   padding: 0.85rem 1rem; border-radius: var(--radius-sm);
   border: 1px solid var(--border); background: var(--surface);
@@ -78,7 +78,7 @@ h2 { margin: 0; font-size: 1.2rem; }
 }
 .flat-row:last-child { border-bottom: none; }
 .flat-row.no-border { border-bottom: none; padding: 0 0 0.6rem; }
-.row-main { flex: 1; min-width: 240px; }
+.row-main { flex: 1; min-width: 0; }
 .row-title { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 0.3rem; }
 .pro-link { font-weight: 700; color: var(--heading); font-size: 0.97rem; }
 .pro-link:hover { color: var(--teal-dark); text-decoration: underline; }
@@ -116,3 +116,5 @@ h2 { margin: 0; font-size: 1.2rem; }
   .budget-figures { grid-template-columns: repeat(2, 1fr); }
   .proposals-grid.compare { grid-template-columns: 1fr; }
 }
+
+@media (max-width: 480px) { .budget-figures { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .65rem; } .head-actions { width: 100%; } .row-actions { width: 100%; } }

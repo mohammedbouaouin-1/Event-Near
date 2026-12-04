@@ -14,12 +14,12 @@
     </a>
 
     <nav class="nav-center" aria-label="Navigation principale">
-      <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
-      <a routerLink="/explore" routerLinkActive="active">Explorer</a>
+      <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }">Accueil</a>
+      <a routerLink="/explore" routerLinkActive="active" ariaCurrentWhenActive="page">Explorer</a>
       @if (auth.isAuthenticated()) {
-        <a [routerLink]="auth.getDashboardRoute()" routerLinkActive="active">Mon espace</a>
+        <a [routerLink]="auth.getDashboardRoute()" routerLinkActive="active" ariaCurrentWhenActive="page">Mon espace</a>
       } @else {
-        <a routerLink="/devenir-prestataire" routerLinkActive="active">Devenir prestataire</a>
+        <a routerLink="/devenir-prestataire" routerLinkActive="active" ariaCurrentWhenActive="page">Devenir prestataire</a>
       }
     </nav>
 
@@ -97,7 +97,7 @@
             [class.open]="userMenuOpen()"
             (click)="toggleUserMenu()"
             [attr.aria-expanded]="userMenuOpen()"
-            aria-haspopup="menu"
+            aria-label="Menu du compte"
           >
             <span class="avatar" aria-hidden="true">{{ userInitials() }}</span>
             <span class="user-name">{{ auth.currentUser()?.firstName }}</span>
@@ -107,23 +107,23 @@
           </button>
 
           @if (userMenuOpen()) {
-            <div class="dropdown-panel user-dropdown card" role="menu">
+            <div class="dropdown-panel user-dropdown card">
               <div class="user-dropdown-head">
                 <strong>{{ auth.currentUser()?.firstName }} {{ auth.currentUser()?.lastName }}</strong>
                 <span class="muted-xs">{{ auth.currentUser()?.email }}</span>
                 <span class="badge badge-teal role-pill">{{ userRoleLabel() }}</span>
               </div>
               <div class="menu-list">
-                <a [routerLink]="auth.getDashboardRoute()" class="menu-item" role="menuitem" (click)="closeMenus()">
+                <a [routerLink]="auth.getDashboardRoute()" class="menu-item" (click)="closeMenus()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/></svg>
                   Mon espace
                 </a>
-                <a routerLink="/profile" class="menu-item" role="menuitem" (click)="closeMenus()">
+                <a routerLink="/profile" class="menu-item" (click)="closeMenus()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
                   Mon compte
                 </a>
                 <hr class="menu-divider" />
-                <button type="button" class="menu-item danger" role="menuitem" (click)="logout()">
+                <button type="button" class="menu-item danger" (click)="logout()">
                   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                   Déconnexion
                 </button>
@@ -161,11 +161,11 @@
   @if (mobileMenuOpen()) {
     <nav id="mobile-nav" class="mobile-drawer" aria-label="Menu mobile">
       <div class="container mobile-drawer-inner">
-        <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">Accueil</a>
-        <a routerLink="/explore" routerLinkActive="active" (click)="closeMenus()">Explorer les prestataires</a>
+        <a routerLink="/" routerLinkActive="active" ariaCurrentWhenActive="page" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenus()">Accueil</a>
+        <a routerLink="/explore" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Explorer les prestataires</a>
         @if (auth.isAuthenticated()) {
-          <a [routerLink]="auth.getDashboardRoute()" routerLinkActive="active" (click)="closeMenus()">Mon espace</a>
-          <a routerLink="/profile" routerLinkActive="active" (click)="closeMenus()">Mon compte</a>
+          <a [routerLink]="auth.getDashboardRoute()" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Mon espace</a>
+          <a routerLink="/profile" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Mon compte</a>
           <hr class="menu-divider" />
           <div class="mobile-user-row">
             <div class="mobile-user-meta">
@@ -178,7 +178,7 @@
             <button type="button" class="btn btn-outline btn-sm" (click)="logout()">Déconnexion</button>
           </div>
         } @else {
-          <a routerLink="/devenir-prestataire" routerLinkActive="active" (click)="closeMenus()">Devenir prestataire</a>
+          <a routerLink="/devenir-prestataire" routerLinkActive="active" ariaCurrentWhenActive="page" (click)="closeMenus()">Devenir prestataire</a>
           <hr class="menu-divider" />
           <div class="mobile-auth-actions">
             <a routerLink="/login" class="btn btn-outline" (click)="closeMenus()">Connexion</a>
