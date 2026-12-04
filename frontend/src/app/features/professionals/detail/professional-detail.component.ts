@@ -138,7 +138,9 @@ export class ProfessionalDetailComponent implements OnInit {
 
   protected readonly estimatorTargetOffer = computed<ServiceOffering | null>(() => {
     const picked = this.selectedOffer();
-    if (picked && picked.minPrice != null && picked.priceType !== 'ON_QUOTE') return picked;
+    if (picked) {
+      return picked.minPrice != null && picked.priceType !== 'ON_QUOTE' ? picked : null;
+    }
     return this.orderedServices().find((s) => s.minPrice != null && s.priceType !== 'ON_QUOTE') ?? null;
   });
 
@@ -254,6 +256,11 @@ export class ProfessionalDetailComponent implements OnInit {
     this.selectedCalendarDate.set(null);
     this.selectedOfferId.set('');
     this.relatedPros.set([]);
+    this.isFavorite.set(false);
+    this.selectedEventId.set('');
+    this.selectedEventServiceId = '';
+    this.budgetHint = null;
+    this.quoteMessage = '';
     this.resetToCurrentMonth();
 
     this.proService.getPublicDetail(id).subscribe({
@@ -303,31 +310,6 @@ export class ProfessionalDetailComponent implements OnInit {
       return digits.replace(/(\d{2})(?=\d)/g, '$1 ').trim();
     }
     return phone;
-  }
-
-  extractIncludedItems(desc?: string | null): string[] {
-    if (!desc || desc.length > 240) return [];
-    const cleaned = desc.trim().replace(/\.$/, '');
-    const rawParts = cleaned
-      .split(/,(?!\d)\s*/)
-      .map((s) => s.trim())
-      .filter((s) => s.length >= 3);
-
-    const parts: string[] = [];
-    rawParts.forEach((seg, idx) => {
-      if (idx === rawParts.length - 1 && /\s+et\s+/i.test(seg)) {
-        const pair = seg.split(/\s+et\s+/i).map((s) => s.trim());
-        if (pair.length === 2 && pair[0].split(/\s+/).length >= 2 && pair[1].split(/\s+/).length >= 2) {
-          parts.push(pair[0], pair[1]);
-          return;
-        }
-      }
-      parts.push(seg);
-    });
-
-    const filtered = parts.filter((s) => s.length >= 3 && s.length <= 68);
-    if (filtered.length < 3 || filtered.length > 8) return [];
-    return filtered.map((p) => p.charAt(0).toUpperCase() + p.slice(1));
   }
 
   shiftMonth(delta: number): void {
@@ -421,12 +403,12 @@ export class ProfessionalDetailComponent implements OnInit {
     const id = String(service.id);
     if (this.selectedOfferId() === id) {
       this.selectedOfferId.set('');
+      this.budgetHint = null;
       return;
     }
     this.selectedOfferId.set(id);
-    if (service.minPrice != null && service.priceType !== 'PER_GUEST') {
-      this.budgetHint = Number(service.minPrice);
-    }
+    this.budgetHint = service.minPrice != null && service.priceType !== 'PER_GUEST' && service.priceType !== 'ON_QUOTE'
+      ? Number(service.minPrice) : null;
     if (typeof window !== 'undefined' && window.innerWidth <= 960) {
       this.scrollToSection('quote-panel');
     }
@@ -434,11 +416,13 @@ export class ProfessionalDetailComponent implements OnInit {
 
   onSelectOfferDropdown(id: string): void {
     this.selectedOfferId.set(id);
+    this.budgetHint = null;
   }
 
   clearQuoteSelection(): void {
     this.selectedOfferId.set('');
     this.selectedCalendarDate.set(null);
+    this.budgetHint = null;
   }
 
   copyShareLink(): void {
@@ -488,6 +472,7 @@ export class ProfessionalDetailComponent implements OnInit {
   }
 
   sendQuoteRequest(): void {
+    if (this.submittingQuote()) return;
     const currentPro = this.pro();
     const eventId = Number(this.selectedEventId());
     const eventServiceId = Number(this.selectedEventServiceId);

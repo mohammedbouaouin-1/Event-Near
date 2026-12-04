@@ -73,14 +73,14 @@ h2 { margin: 0 0 1.05rem; font-size: 1.16rem; }
 }
 .preview-card { padding: 0; overflow: hidden; border-radius: var(--radius); }
 .preview-media {
-  position: relative; height: 175px; background: linear-gradient(135deg, var(--navy) 0%, var(--teal) 100%);
+  position: relative; height: 175px; background: var(--navy);
   display: flex; align-items: center; justify-content: center; overflow: hidden;
 }
 .preview-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .preview-initials { font-family: 'DM Sans', sans-serif; font-size: 2rem; font-weight: 800; color: rgba(255,255,255,0.9); }
 .preview-verified {
   position: absolute; top: 10px; left: 10px; padding: 0.2rem 0.58rem; border-radius: 999px;
-  background: rgba(255, 255, 255, 0.92); color: #963d62; font-size: 0.72rem; font-weight: 700;
+  background: rgba(255, 255, 255, 0.92); color: #286b4d; font-size: 0.72rem; font-weight: 700;
 }
 .preview-body { padding: 1.05rem 1.15rem 1.2rem; }
 .preview-kicker { display: block; font-size: 0.76rem; font-weight: 600; color: var(--teal-dark); margin-bottom: 0.25rem; }

@@ -78,26 +78,6 @@
 .panel-head h2 { margin: 0; font-size: 1.12rem; }
 h2 { margin: 0 0 0.25rem; font-size: 1.12rem; }
 
-.meter-stack { display: flex; flex-direction: column; gap: 1.2rem; }
-.meter-block { display: flex; flex-direction: column; gap: 0.45rem; }
-.meter-top {
-  display: flex; justify-content: space-between; align-items: baseline; gap: 0.75rem;
-  font-size: 0.88rem; color: var(--text);
-}
-.meter-top strong { color: var(--heading); font-variant-numeric: tabular-nums; }
-.meter-track {
-  height: 8px; width: 100%; border-radius: 999px;
-  background: var(--surface-soft); overflow: hidden; display: flex;
-}
-.meter-fill { height: 100%; transition: width 0.45s ease; }
-.meter-fill.teal { background: var(--teal); }
-.meter-fill.navy { background: var(--navy); }
-.meter-fill.sand { background: var(--sand); }
-.meter-legend {
-  display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
-  font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums;
-}
-.meter-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
 .dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
 .dot.teal { background: var(--teal); }
 .dot.amber { background: var(--amber); }
@@ -234,9 +214,6 @@ h2 { margin: 0 0 0.25rem; font-size: 1.12rem; }
 :host-context([data-theme="dark"]) .filter-pill.active {
   background: var(--teal-btn); border-color: var(--teal-btn); color: #ffffff;
 }
-:host-context([data-theme="dark"]) .meter-fill.navy {
-  background: #e9a2bc;
-}
 :host-context([data-theme="dark"]) .avatar-circle.navy {
   color: #e5d7e2; border-color: rgba(186, 169, 183, 0.28);
 }
@@ -256,3 +233,9 @@ h2 { margin: 0 0 0.25rem; font-size: 1.12rem; }
   .search-wrap, .search-input { width: 100%; }
   .priority-banner { padding: 1.1rem; }
 }
+
+.task-list { display: grid; gap: .8rem; margin-top: 1rem; }
+.task-list > div { display: flex; align-items: center; gap: .8rem; flex-wrap: wrap; padding: .8rem 0; border-bottom: 1px solid var(--border); }
+.task-list > div:last-child { border-bottom: 0; }
+.task-list span { flex: 1; color: var(--muted); }
+.task-list strong { color: var(--heading); }

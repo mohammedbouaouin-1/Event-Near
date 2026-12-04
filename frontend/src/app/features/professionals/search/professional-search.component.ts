@@ -99,9 +99,9 @@ export class ProfessionalSearchComponent implements OnInit {
     const raw = this.filtersForm.getRawValue();
     const queryParams = {
       query: raw.query.trim() || null,
-      cityId: raw.cityId || null,
-      categoryId: raw.categoryId || null,
-      maxBudget: raw.maxBudget || null,
+      cityId: raw.cityId ? String(raw.cityId) : null,
+      categoryId: raw.categoryId ? String(raw.categoryId) : null,
+      maxBudget: raw.maxBudget ? String(raw.maxBudget) : null,
       eventDate: raw.eventDate || null,
       minRating: raw.minRating || null,
       sortBy: raw.sortBy === 'score' ? null : raw.sortBy

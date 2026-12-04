@@ -30,6 +30,10 @@ import java.util.*;
 @Transactional(readOnly = true)
 public class ProfessionalSearchService {
 
+    private static final BigDecimal BUDGET_TOLERANCE = new BigDecimal("1.20");
+    private static final double RATING_PRIOR_COUNT = 3.0;
+    private static final double RATING_PRIOR_VALUE = 3.5;
+
     private final ProfessionalProfileRepository profileRepository;
     private final ServiceOfferingRepository serviceRepository;
     private final AvailabilityRepository availabilityRepository;
@@ -44,7 +48,7 @@ public class ProfessionalSearchService {
             String query,
             String sortBy
     ) {
-        String normalizedQuery = query != null && !query.isBlank() ? query.trim().toLowerCase() : null;
+        String normalizedQuery = query != null && !query.isBlank() ? query.trim().toLowerCase(Locale.ROOT) : null;
 
         List<ProfessionalCardResponse> results = new ArrayList<>();
         for (ProfessionalProfile profile : profileRepository.findAll()) {
@@ -76,15 +80,8 @@ public class ProfessionalSearchService {
                 }
             }
 
-            if (maxBudget != null) {
-                BigDecimal toleranceLimit = maxBudget.multiply(BigDecimal.valueOf(1.20));
-                boolean fitsBudget = matchingServices.stream().anyMatch(s ->
-                        s.getPriceType() == PriceType.ON_QUOTE
-                                || (s.getMinPrice() != null && s.getMinPrice().compareTo(toleranceLimit) <= 0)
-                );
-                if (!fitsBudget) {
-                    continue;
-                }
+            if (maxBudget != null && !fitsBudget(matchingServices, maxBudget)) {
+                continue;
             }
 
             if (normalizedQuery != null && !matchesKeyword(profile, matchingServices, normalizedQuery)) {
@@ -152,12 +149,12 @@ public class ProfessionalSearchService {
         double budgetScore = computeBudgetScore(matchingServices, maxBudget);
         double availabilityScore = (eventDate != null) ? 20.0 : 15.0;
 
-        int v = profile.getReviewCount() != null ? profile.getReviewCount() : 0;
-        double r = profile.getAverageRating() != null ? profile.getAverageRating().doubleValue() : 0.0;
-        double m = 3.0;
-        double c = 3.5;
-        double bayesianRating = ((v / (v + m)) * r) + ((m / (v + m)) * c);
-        double ratingScore = bayesianRating * 4.0;
+        int reviewCount = profile.getReviewCount() != null ? profile.getReviewCount() : 0;
+        double average = profile.getAverageRating() != null ? profile.getAverageRating().doubleValue() : 0.0;
+        // Une moyenne pondérée évite de favoriser un profil avec un seul avis.
+        double weightedRating = (reviewCount * average + RATING_PRIOR_COUNT * RATING_PRIOR_VALUE)
+                / (reviewCount + RATING_PRIOR_COUNT);
+        double ratingScore = weightedRating * 4.0;
 
         double qualityScore = 0.0;
         if (profile.getVerificationStatus() == VerificationStatus.VERIFIED) {
@@ -174,6 +171,13 @@ public class ProfessionalSearchService {
         }
 
         return (int) Math.min(100, Math.round(geoScore + budgetScore + availabilityScore + ratingScore + qualityScore));
+    }
+
+    private boolean fitsBudget(List<ServiceOffering> services, BigDecimal budget) {
+        BigDecimal limit = budget.multiply(BUDGET_TOLERANCE);
+        return services.stream().anyMatch(service ->
+                service.getPriceType() == PriceType.ON_QUOTE
+                        || (service.getMinPrice() != null && service.getMinPrice().compareTo(limit) <= 0));
     }
 
     private double computeBudgetScore(List<ServiceOffering> services, BigDecimal maxBudget) {
@@ -274,7 +278,7 @@ public class ProfessionalSearchService {
     }
 
     private boolean containsIgnoreCase(String text, String keyword) {
-        return text != null && text.toLowerCase().contains(keyword);
+        return text != null && text.toLowerCase(Locale.ROOT).contains(keyword);
     }
 
     private void sortResults(List<ProfessionalCardResponse> results, String sortBy) {

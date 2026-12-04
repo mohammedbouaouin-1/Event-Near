@@ -60,7 +60,7 @@ import { IconComponent } from './icon.component';
       animation: toastSlideIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     .toast-icon { display: inline-flex; flex-shrink: 0; }
-    .toast.success .toast-icon { color: var(--teal); }
+    .toast.success .toast-icon { color: var(--success); }
     .toast.error .toast-icon { color: var(--danger); }
     .toast.info .toast-icon { color: var(--sand); }
     .toast-text { flex: 1; line-height: 1.45; }
@@ -85,7 +85,7 @@ import { IconComponent } from './icon.component';
       transform-origin: left;
       animation: toastProgress 4s linear forwards;
     }
-    .toast.success .toast-bar { background: var(--teal); }
+    .toast.success .toast-bar { background: var(--success); }
     .toast.error .toast-bar { background: var(--danger); }
     .toast.info .toast-bar { background: var(--sand); }
     @keyframes toastSlideIn {

@@ -15,7 +15,7 @@
           </span>
         }
       </div>
-      <p class="ws-sub">Pilotez votre vitrine publique, vos offres tarifaires, vos disponibilités et vos réservations.</p>
+      <p class="ws-sub">Gérez votre profil, vos prestations et vos demandes de réservation.</p>
     </div>
 
     @if (profile(); as p) {
@@ -46,7 +46,7 @@
     </button>
   </div>
 
-  @if (completeness(); as comp) {
+  @if (activeTab() === 'profile' && completeness(); as comp) {
     @if (comp.percent < 100) {
       <div class="completeness-bar">
         <div class="comp-top">
@@ -61,7 +61,7 @@
     }
   }
 
-  @if (stats(); as st) {
+  @if (activeTab() === 'profile' && stats(); as st) {
     <div class="stats-strip">
       <app-kpi-card label="Prestations" [value]="st.totalServices" tone="navy" />
       <app-kpi-card label="Demandes reçues" [value]="st.receivedQuoteRequests" tone="amber" />

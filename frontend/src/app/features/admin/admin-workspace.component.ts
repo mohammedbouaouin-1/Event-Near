@@ -107,31 +107,9 @@ export class AdminWorkspaceComponent implements OnInit {
     () => this.users().filter((u) => u.role === 'ADMIN').length
   );
 
-  protected readonly verificationRate = computed(() => {
-    const s = this.stats();
-    if (!s || s.totalProfessionals === 0) return 0;
-    return Math.round((s.verifiedProfessionals / s.totalProfessionals) * 100);
-  });
 
-  protected readonly bookingConfirmRate = computed(() => {
-    const s = this.stats();
-    if (!s || s.totalBookings === 0) return 0;
-    return Math.round((s.confirmedBookings / s.totalBookings) * 100);
-  });
 
-  protected readonly organizerShare = computed(() => {
-    const s = this.stats();
-    const total = (s?.totalOrganizers ?? 0) + (s?.totalProfessionals ?? 0);
-    if (!s || total === 0) return 0;
-    return Math.round((s.totalOrganizers / total) * 100);
-  });
 
-  protected readonly proShare = computed(() => {
-    const s = this.stats();
-    const total = (s?.totalOrganizers ?? 0) + (s?.totalProfessionals ?? 0);
-    if (!s || total === 0) return 0;
-    return 100 - this.organizerShare();
-  });
 
   protected readonly filteredProfessionals = computed(() => {
     const q = this.proQuery().trim().toLowerCase();

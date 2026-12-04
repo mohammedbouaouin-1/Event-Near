@@ -67,3 +67,7 @@ npm run build
 6. Affichage sur ordinateur et téléphone, en mode clair et sombre.
 
 Les comptes de démonstration sont destinés au développement local, pas à la production.
+
+### Identité visuelle
+
+La palette prune, rose framboise et champagne s'inspire des réceptions et des événements. Les couleurs de validation et d'erreur restent distinctes. Le budget du catalogue est indicatif : la recherche accepte les tarifs de départ jusqu'à 20 % au-dessus du montant et les prestations sur devis. L'estimation finale dépend du nombre d'invités et des options.

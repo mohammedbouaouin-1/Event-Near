@@ -39,7 +39,7 @@
 .verified-tag {
   display: inline-flex; align-items: center; gap: 0.28rem;
   padding: 0.24rem 0.64rem; border-radius: 999px;
-  background: var(--teal-soft); color: var(--teal-dark); font-size: 0.74rem; font-weight: 700;
+  background: var(--success-soft); color: var(--success); font-size: 0.74rem; font-weight: 700;
 }
 .demo-tag {
   padding: 0.2rem 0.54rem; border-radius: 999px;
@@ -170,26 +170,12 @@
 .offer-price strong { display: block; font-size: 1.18rem; font-weight: 800; color: var(--heading); }
 .offer-price span { font-size: 0.78rem; color: var(--muted); }
 
-.included-list {
-  list-style: none; margin: 0 0 1.05rem; padding: 0;
-  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem 1.1rem;
-}
-.included-list li { display: flex; align-items: flex-start; gap: 0.45rem; font-size: 0.89rem; color: var(--text); }
-.included-list svg { color: var(--teal); margin-top: 0.2rem; flex-shrink: 0; }
 .offer-desc { margin: 0 0 1.05rem; font-size: 0.91rem; color: var(--muted); line-height: 1.62; }
 
-.budget-ref {
-  display: flex; align-items: center; flex-wrap: wrap; gap: 0.45rem;
-  padding: 0.6rem 0.85rem; margin-bottom: 1rem; border-radius: 10px;
-  background: var(--surface-soft); font-size: 0.82rem; color: var(--muted);
-  font-variant-numeric: tabular-nums;
-}
 .budget-ref-label {
   font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
   letter-spacing: 0.05em; color: var(--muted); margin-right: 0.25rem;
 }
-.budget-ref strong { color: var(--heading); font-weight: 700; }
-.budget-ref .sep { opacity: 0.4; }
 
 .offer-thumbs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .offer-thumb {
