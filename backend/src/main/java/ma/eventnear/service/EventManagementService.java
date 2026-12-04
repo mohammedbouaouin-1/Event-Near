@@ -49,9 +49,7 @@ public class EventManagementService {
 
     @Transactional(readOnly = true)
     public EventResponse getMyEvent(String email, Long eventId) {
-        User organizer = serviceSupport.requireUser(email);
-        Event event = eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        Event event = requireOrganizerEvent(email, eventId);
         return EventResponse.from(event);
     }
 
@@ -80,9 +78,7 @@ public class EventManagementService {
 
     @Transactional
     public EventResponse updateEvent(String email, Long eventId, EventRequest request) {
-        User organizer = serviceSupport.requireUser(email);
-        Event event = eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        Event event = requireOrganizerEvent(email, eventId);
 
         EventType eventType = eventTypeRepository.findById(request.eventTypeId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Type d'événement introuvable"));
@@ -113,9 +109,7 @@ public class EventManagementService {
 
     @Transactional
     public void deleteEvent(String email, Long eventId) {
-        User organizer = serviceSupport.requireUser(email);
-        Event event = eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
-                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+        Event event = requireOrganizerEvent(email, eventId);
         boolean hasBookings = !bookingRepository.findByEventIdOrderByCreatedAtDesc(event.getId()).isEmpty();
         if (hasBookings) {
             throw new ApiException(
@@ -146,15 +140,7 @@ public class EventManagementService {
                     existing.setNotes(trimOrNull(input.notes()));
                 }
             } else {
-                Category category = categoryRepository.findById(input.categoryId())
-                        .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Catégorie introuvable"));
-                event.getServices().add(EventService.builder()
-                        .event(event)
-                        .category(category)
-                        .allocatedBudget(input.allocatedBudget())
-                        .notes(trimOrNull(input.notes()))
-                        .status(EventServiceStatus.TO_SEARCH)
-                        .build());
+                addService(event, input);
             }
         }
 
@@ -182,16 +168,24 @@ public class EventManagementService {
             if (!seenCategories.add(input.categoryId())) {
                 continue;
             }
-            Category category = categoryRepository.findById(input.categoryId())
-                    .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Catégorie introuvable"));
-
-            event.getServices().add(EventService.builder()
-                    .event(event)
-                    .category(category)
-                    .allocatedBudget(input.allocatedBudget())
-                    .notes(trimOrNull(input.notes()))
-                    .status(EventServiceStatus.TO_SEARCH)
-                    .build());
+            addService(event, input);
         }
+    }
+    private Event requireOrganizerEvent(String email, Long eventId) {
+        User organizer = serviceSupport.requireUser(email);
+        return eventRepository.findByIdAndOrganizerId(eventId, organizer.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Événement introuvable"));
+    }
+
+    private void addService(Event event, EventRequest.EventServiceInput input) {
+        Category category = categoryRepository.findById(input.categoryId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Catégorie introuvable"));
+        event.getServices().add(EventService.builder()
+                .event(event)
+                .category(category)
+                .allocatedBudget(input.allocatedBudget())
+                .notes(trimOrNull(input.notes()))
+                .status(EventServiceStatus.TO_SEARCH)
+                .build());
     }
 }

@@ -10,6 +10,7 @@ import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Map;
+import java.util.Locale;
 import java.util.UUID;
 
 @Service
@@ -37,7 +38,7 @@ public class FileStorageService {
         }
 
         String contentType = file.getContentType();
-        String extension = contentType != null ? ALLOWED_TYPES.get(contentType.toLowerCase()) : null;
+        String extension = contentType != null ? ALLOWED_TYPES.get(contentType.toLowerCase(Locale.ROOT)) : null;
         if (extension == null) {
             throw new ApiException(HttpStatus.BAD_REQUEST, "Format non supporté. Formats acceptés : JPEG, PNG, WEBP");
         }

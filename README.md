@@ -75,3 +75,10 @@ La palette prune, rose framboise et champagne s'inspire des réceptions et des �
 ### Vérification automatique
 
 Le workflow GitHub Actions `Vérification EventNear` lance le build et les tests Angular ainsi que les tests Maven à chaque modification sur la branche de refonte ou sur `main`. Les résultats sont consultables dans l'onglet Actions. Le rendu visuel reste à contrôler dans un navigateur local.
+
+### Organisation des règles métier
+
+- `EventManagementService` : création, modification et suppression d'événements, contrôle du propriétaire et des besoins.
+- `ProfessionalSpaceService` : gestion des prestations, prix, photos et disponibilités du professionnel.
+- `QuoteAndBookingService` : demande de devis, proposition, réservation et notifications. L'état d'un besoin est recalculé dans l'ordre réservation confirmée, réservation en attente, proposition, demande, recherche.
+- `AuthService` et `SecurityConfig` : authentification, rôles et mots de passe. En production, fournir une valeur privée pour `JWT_SECRET`, ne pas utiliser les identifiants de démonstration. Le mécanisme de récupération génère un jeton haché mais ne dispose pas encore d'un service d'envoi d'email : ne pas le présenter comme une récupération opérationnelle en production.
