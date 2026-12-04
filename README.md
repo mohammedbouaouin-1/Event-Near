@@ -71,3 +71,7 @@ Les comptes de démonstration sont destinés au développement local, pas à la 
 ### Identité visuelle
 
 La palette prune, rose framboise et champagne s'inspire des réceptions et des événements. Les couleurs de validation et d'erreur restent distinctes. Le budget du catalogue est indicatif : la recherche accepte les tarifs de départ jusqu'à 20 % au-dessus du montant et les prestations sur devis. L'estimation finale dépend du nombre d'invités et des options.
+
+### Vérification automatique
+
+Le workflow GitHub Actions `Vérification EventNear` lance le build et les tests Angular ainsi que les tests Maven à chaque modification sur la branche de refonte ou sur `main`. Les résultats sont consultables dans l'onglet Actions. Le rendu visuel reste à contrôler dans un navigateur local.

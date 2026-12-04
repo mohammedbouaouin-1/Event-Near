@@ -172,10 +172,6 @@
 
 .offer-desc { margin: 0 0 1.05rem; font-size: 0.91rem; color: var(--muted); line-height: 1.62; }
 
-.budget-ref-label {
-  font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.05em; color: var(--muted); margin-right: 0.25rem;
-}
 
 .offer-thumbs { display: flex; gap: 0.5rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .offer-thumb {
@@ -428,7 +424,7 @@
   .mobile-cta-price strong { font-size: 1rem; color: var(--heading); font-variant-numeric: tabular-nums; }
 }
 @media (max-width: 640px) {
-  .facts-grid, .included-list, .related-grid { grid-template-columns: 1fr; }
+  .facts-grid, .related-grid { grid-template-columns: 1fr; }
   .gallery-stage, .gallery-stage.duo {
     display: flex; overflow-x: auto; scroll-snap-type: x mandatory;
     height: 260px; gap: 0.45rem; scrollbar-width: none;

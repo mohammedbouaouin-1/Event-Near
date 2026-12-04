@@ -263,18 +263,27 @@ export class ProfessionalDetailComponent implements OnInit {
     this.quoteMessage = '';
     this.resetToCurrentMonth();
 
-    this.proService.getPublicDetail(id).subscribe({
+    this.proService.getPublicDetail(id).pipe(takeUntilDestroyed(this.destroyRef)).subscribe({
       next: (data) => {
+        if (Number(this.route.snapshot.paramMap.get('id')) !== id) return;
         this.pro.set(data);
         this.estimatorCityId.set(data.primaryCityId);
         this.loading.set(false);
         this.proService.search({ cityId: data.primaryCityId, sortBy: 'score' }).subscribe({
-          next: (list) => this.relatedPros.set(list.filter((item) => item.id !== data.id).slice(0, 3)),
+          next: (list) => {
+            if (Number(this.route.snapshot.paramMap.get('id')) === id) {
+              this.relatedPros.set(list.filter(item => item.id !== id).slice(0, 3));
+            }
+          },
           error: () => {}
         });
         if (this.auth.userRole() === 'ORGANIZER') {
           this.favoriteService.list().subscribe({
-            next: (favs) => this.isFavorite.set(favs.some((f) => f.id === id)),
+            next: (favs) => {
+              if (Number(this.route.snapshot.paramMap.get('id')) === id) {
+                this.isFavorite.set(favs.some(f => f.id === id));
+              }
+            },
             error: () => {}
           });
           this.eventService.listMyEvents().subscribe({
@@ -284,6 +293,7 @@ export class ProfessionalDetailComponent implements OnInit {
         }
       },
       error: (err) => {
+        if (Number(this.route.snapshot.paramMap.get('id')) !== id) return;
         this.error.set(err?.error?.message ?? 'Prestataire introuvable.');
         this.loading.set(false);
       }
