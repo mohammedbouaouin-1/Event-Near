@@ -301,6 +301,9 @@ public class QuoteAndBookingService {
     @Transactional
     public BookingResponse confirmBooking(String proEmail, Long bookingId) {
         ProfessionalProfile pro = requireProProfile(proEmail);
+        profileRepository.findByIdForUpdate(pro.getId())
+                .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Profil prestataire introuvable"));
+
         Booking booking = bookingRepository.findByIdAndProfessionalId(bookingId, pro.getId())
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Réservation introuvable"));
 
@@ -344,6 +347,30 @@ public class QuoteAndBookingService {
                     "PROPOSAL",
                     competing.getId()
             );
+        }
+
+        List<Booking> competingBookings = bookingRepository.findByEventServiceId(booking.getEventService().getId());
+        for (Booking other : competingBookings) {
+            if (!other.getId().equals(booking.getId()) && other.getStatus() == BookingStatus.PENDING_CONFIRMATION) {
+                other.setStatus(BookingStatus.CANCELLED);
+                other.setCancellationReason("Un autre prestataire a été confirmé pour ce besoin");
+                bookingRepository.save(other);
+                recordHistory(
+                        other,
+                        BookingStatus.PENDING_CONFIRMATION,
+                        BookingStatus.CANCELLED,
+                        pro.getUser(),
+                        "Un autre prestataire a été confirmé pour ce besoin"
+                );
+                notificationService.notify(
+                        other.getProfessional().getUser(),
+                        "BOOKING_CLOSED",
+                        "Besoin pourvu",
+                        "L'organisateur a confirmé un autre prestataire pour « " + booking.getEvent().getTitle() + " ».",
+                        "BOOKING",
+                        other.getId()
+                );
+            }
         }
 
         recordHistory(booking, BookingStatus.PENDING_CONFIRMATION, BookingStatus.CONFIRMED, pro.getUser(), "Disponibilité confirmée par le prestataire");

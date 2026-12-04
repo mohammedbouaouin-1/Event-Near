@@ -36,4 +36,10 @@ public class NotificationController {
     public NotificationResponse markAsRead(Authentication auth, @PathVariable Long notificationId) {
         return notificationService.markAsRead(auth.getName(), notificationId);
     }
+
+    @PatchMapping("/read-all")
+    @Operation(summary = "Marquer toutes les notifications comme lues")
+    public Map<String, Integer> markAllAsRead(Authentication auth) {
+        return Map.of("updated", notificationService.markAllAsRead(auth.getName()));
+    }
 }

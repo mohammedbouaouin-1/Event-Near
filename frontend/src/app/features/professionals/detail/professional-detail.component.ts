@@ -317,6 +317,69 @@ interface RatingBar {
                   <p class="muted">Aucune prestation publiée pour le moment.</p>
                 }
               </div>
+
+              @if (estimatorTargetOffer(); as estOffer) {
+                <div class="card estimator-box">
+                  <div class="est-head">
+                    <div>
+                      <span class="est-kicker">Simulateur rapide</span>
+                      <h3>{{ estOffer.title }}</h3>
+                    </div>
+                    <strong class="est-total">{{ estimatorTotalLabel() }}</strong>
+                  </div>
+
+                  <div class="est-controls">
+                    @if (estOffer.priceType === 'PER_GUEST') {
+                      <div class="est-field">
+                        <div class="est-label-row">
+                          <label for="est-guests">Nombre d'invités</label>
+                          <strong>{{ estimatorGuests() }}</strong>
+                        </div>
+                        <input
+                          id="est-guests"
+                          type="range"
+                          class="est-range"
+                          min="30"
+                          max="500"
+                          step="10"
+                          [value]="estimatorGuests()"
+                          (input)="onEstimatorGuestsInput($event)"
+                        />
+                      </div>
+                    }
+
+                    @if (p.areas.length > 0) {
+                      <div class="est-field">
+                        <label for="est-city">Ville de réception</label>
+                        <select
+                          id="est-city"
+                          class="form-control est-select"
+                          [ngModel]="estimatorCityId()"
+                          (ngModelChange)="estimatorCityId.set(+$event)"
+                        >
+                          <option [value]="p.primaryCityId">{{ p.primaryCityName }} (déplacement inclus)</option>
+                          @for (area of p.areas; track area.cityId) {
+                            <option [value]="area.cityId">
+                              {{ area.cityName }} ({{ area.travelFee ? '+' + formatAmount(area.travelFee) + ' DH' : 'inclus' }})
+                            </option>
+                          }
+                        </select>
+                      </div>
+                    }
+                  </div>
+
+                  <div class="est-foot">
+                    <span class="muted">
+                      Estimation indicative{{ estimatorTravelFee() > 0 ? ' incluant ' + formatAmount(estimatorTravelFee()) + ' DH de déplacement' : '' }}.
+                    </span>
+                    @if (auth.userRole() === 'ORGANIZER') {
+                      <button type="button" class="btn btn-outline btn-sm" (click)="applyEstimateToQuote()">
+                        Appliquer au devis
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
             </section>
 
             <section class="section-block" id="disponibilites">
@@ -909,6 +972,28 @@ interface RatingBar {
     }
     .updated { font-size: 0.78rem; color: var(--muted); }
 
+    .estimator-box {
+      margin-top: 1.25rem; padding: 1.25rem 1.35rem; border-radius: var(--radius);
+      background: var(--surface-soft); display: flex; flex-direction: column; gap: 1rem;
+    }
+    .est-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; flex-wrap: wrap; }
+    .est-kicker {
+      display: block; font-size: 0.72rem; font-weight: 700; text-transform: uppercase;
+      letter-spacing: 0.06em; color: var(--teal-dark); margin-bottom: 0.15rem;
+    }
+    .est-head h3 { margin: 0; font-size: 1rem; }
+    .est-total {
+      font-family: 'Plus Jakarta Sans', sans-serif; font-size: 1.22rem; font-weight: 800;
+      color: var(--teal-dark); font-variant-numeric: tabular-nums; white-space: nowrap;
+    }
+    .est-controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 0.9rem; align-items: end; }
+    .est-field { display: flex; flex-direction: column; gap: 0.35rem; }
+    .est-field label { font-size: 0.82rem; font-weight: 600; color: var(--heading); }
+    .est-label-row { display: flex; justify-content: space-between; align-items: center; font-variant-numeric: tabular-nums; }
+    .est-range { width: 100%; accent-color: var(--teal); cursor: pointer; }
+    .est-select { min-height: 40px; padding: 0.45rem 0.75rem; font-size: 0.88rem; background: var(--surface); }
+    .est-foot { display: flex; justify-content: space-between; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
+
     .avail-layout {
       display: grid; grid-template-columns: 316px 1fr; gap: 1.6rem; align-items: start;
     }
@@ -1104,43 +1189,6 @@ interface RatingBar {
 
     .mobile-cta-bar { display: none; }
 
-    .lightbox {
-      position: fixed; inset: 0; z-index: 200;
-      background: rgba(7, 13, 24, 0.95); backdrop-filter: blur(10px);
-      display: flex; align-items: center; justify-content: center; padding: 4.5rem 1.5rem 1.5rem;
-      animation: lbFade 0.18s ease-out;
-    }
-    @keyframes lbFade { from { opacity: 0; } to { opacity: 1; } }
-    .lb-topbar {
-      position: fixed; top: 0; left: 0; right: 0; height: 60px; padding: 0 1.5rem;
-      display: flex; align-items: center; justify-content: space-between;
-      color: #f8fafc; font-size: 0.9rem;
-    }
-    .lb-brand { font-weight: 700; }
-    .lb-counter { color: #94a3b8; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
-    .lb-center { display: flex; flex-direction: column; align-items: center; gap: 0.95rem; max-width: min(1040px, 90vw); }
-    .lb-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
-    .lb-figure img { max-width: 100%; max-height: 68vh; object-fit: contain; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
-    .lb-figure figcaption { color: #cbd5e1; font-size: 0.86rem; text-align: center; }
-    .lb-strip { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
-    .lb-thumb {
-      width: 68px; height: 48px; padding: 0; border-radius: 7px; overflow: hidden;
-      border: 2px solid transparent; opacity: 0.5; cursor: pointer; background: transparent;
-      transition: opacity 0.15s ease, border-color 0.15s ease;
-    }
-    .lb-thumb.active, .lb-thumb:hover { opacity: 1; border-color: #2dd4bf; }
-    .lb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
-    .lb-close, .lb-nav {
-      width: 40px; height: 40px; border-radius: 50%;
-      border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.1); color: #fff;
-      display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
-      transition: background-color 0.15s ease;
-    }
-    .lb-close:hover, .lb-nav:hover { background: rgba(255, 255, 255, 0.22); }
-    .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); }
-    .lb-nav.prev { left: 22px; }
-    .lb-nav.next { right: 22px; }
-
     @media (max-width: 960px) {
       .detail-page { padding-bottom: 5.5rem; }
       .detail-grid { grid-template-columns: 1fr; gap: 2.25rem; }
@@ -1195,6 +1243,8 @@ export class ProfessionalDetailComponent implements OnInit {
   protected readonly calendarBase = signal(new Date(new Date().getFullYear(), new Date().getMonth(), 1));
   protected readonly selectedCalendarDate = signal<string | null>(null);
   protected readonly selectedOfferId = signal<string>('');
+  protected readonly estimatorGuests = signal(150);
+  protected readonly estimatorCityId = signal<number>(0);
 
   protected selectedEventServiceId = '';
   protected selectedProServiceId = '';
@@ -1255,6 +1305,43 @@ export class ProfessionalDetailComponent implements OnInit {
     const amt = this.amountFormatter.format(Number(first.minPrice));
     if (first.priceType === 'PER_GUEST') return `${amt} DH / invité`;
     return `À partir de ${amt} DH`;
+  });
+
+  protected readonly estimatorTargetOffer = computed<ServiceOffering | null>(() => {
+    const picked = this.selectedOffer();
+    if (picked && picked.minPrice != null && picked.priceType !== 'ON_QUOTE') return picked;
+    return this.orderedServices().find((s) => s.minPrice != null && s.priceType !== 'ON_QUOTE') ?? null;
+  });
+
+  protected readonly estimatorTravelFee = computed<number>(() => {
+    const p = this.pro();
+    const cityId = this.estimatorCityId();
+    if (!p || !cityId || cityId === p.primaryCityId) return 0;
+    const area = p.areas.find((a) => a.cityId === cityId);
+    return area?.travelFee ? Number(area.travelFee) : 0;
+  });
+
+  protected readonly estimatorTotalMin = computed<number>(() => {
+    const offer = this.estimatorTargetOffer();
+    if (!offer || offer.minPrice == null) return 0;
+    const base = offer.priceType === 'PER_GUEST'
+      ? Number(offer.minPrice) * this.estimatorGuests()
+      : Number(offer.minPrice);
+    return Math.round(base + this.estimatorTravelFee());
+  });
+
+  protected readonly estimatorTotalLabel = computed<string>(() => {
+    const offer = this.estimatorTargetOffer();
+    if (!offer || offer.minPrice == null) return 'Sur devis';
+    const minTotal = this.estimatorTotalMin();
+    if (offer.maxPrice != null && (offer.priceType === 'PER_GUEST' || offer.priceType === 'INDICATIVE' || offer.priceType === 'STARTING_FROM')) {
+      const maxBase = offer.priceType === 'PER_GUEST'
+        ? Number(offer.maxPrice) * this.estimatorGuests()
+        : Number(offer.maxPrice);
+      const maxTotal = Math.round(maxBase + this.estimatorTravelFee());
+      return `${this.amountFormatter.format(minTotal)} - ${this.amountFormatter.format(maxTotal)} DH`;
+    }
+    return `${this.amountFormatter.format(minTotal)} DH`;
   });
 
   protected readonly roundedRating = computed(() => Math.round(Number(this.pro()?.averageRating ?? 0)));
@@ -1344,6 +1431,7 @@ export class ProfessionalDetailComponent implements OnInit {
     this.proService.getPublicDetail(id).subscribe({
       next: (data) => {
         this.pro.set(data);
+        this.estimatorCityId.set(data.primaryCityId);
         this.loading.set(false);
         this.proService.search({ cityId: data.primaryCityId, sortBy: 'score' }).subscribe({
           next: (list) => this.relatedPros.set(list.filter((item) => item.id !== data.id).slice(0, 3)),
@@ -1551,10 +1639,36 @@ export class ProfessionalDetailComponent implements OnInit {
 
   onSelectEvent(eventId: string): void {
     this.selectedEventId.set(eventId);
+    const ev = this.myEvents().find((e) => String(e.id) === eventId);
+    if (ev) {
+      if (ev.guestCount > 0) {
+        this.estimatorGuests.set(Math.min(500, Math.max(30, ev.guestCount)));
+      }
+      const p = this.pro();
+      if (p && (ev.cityId === p.primaryCityId || p.areas.some((a) => a.cityId === ev.cityId))) {
+        this.estimatorCityId.set(ev.cityId);
+      }
+    }
     const services = this.selectedEventServices();
     const proCatIds = new Set((this.pro()?.services ?? []).map((s) => s.categoryId));
     const matched = services.find((srv) => proCatIds.has(srv.categoryId));
     this.selectedEventServiceId = matched ? String(matched.id) : '';
+  }
+
+  onEstimatorGuestsInput(event: Event): void {
+    this.estimatorGuests.set(Number((event.target as HTMLInputElement).value));
+  }
+
+  applyEstimateToQuote(): void {
+    const offer = this.estimatorTargetOffer();
+    if (!offer) return;
+    this.selectedProServiceId = String(offer.id);
+    this.selectedOfferId.set(String(offer.id));
+    this.budgetHint = this.estimatorTotalMin();
+    this.toast.info(`Estimation de ${this.amountFormatter.format(this.budgetHint)} DH appliquée au devis.`);
+    if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+      this.scrollToSection('quote-panel');
+    }
   }
 
   sendQuoteRequest(): void {

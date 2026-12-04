@@ -56,6 +56,12 @@ public class NotificationService {
         return NotificationResponse.from(notificationRepository.save(notif));
     }
 
+    @Transactional
+    public int markAllAsRead(String email) {
+        User user = requireUser(email);
+        return notificationRepository.markAllAsReadByUserId(user.getId());
+    }
+
     private User requireUser(String email) {
         return userRepository.findByEmailIgnoreCase(email)
                 .orElseThrow(() -> new ApiException(HttpStatus.NOT_FOUND, "Utilisateur introuvable"));

@@ -19,6 +19,7 @@ import { ToastContainerComponent } from './shared/components/toast-container.com
   host: {
     '(document:keydown.escape)': 'closeMenus()',
     '(document:click)': 'onDocumentClick($event)',
+    '(document:visibilitychange)': 'onVisibilityChange()',
     '(window:scroll)': 'onScroll()'
   }
 })
@@ -38,8 +39,12 @@ export class App {
   protected readonly userMenuOpen = signal(false);
   protected readonly mobileMenuOpen = signal(false);
   protected readonly scrolled = signal(false);
-  protected readonly isHome = signal(true);
+  protected readonly isHome = signal(
+    typeof window !== 'undefined' && (window.location.pathname === '/' || window.location.pathname === '')
+  );
   protected readonly currentYear = new Date().getFullYear();
+
+  private pollTimer: ReturnType<typeof setInterval> | null = null;
 
   protected readonly userInitials = computed(() => {
     const user = this.auth.currentUser();
@@ -65,6 +70,9 @@ export class App {
         const nav = e as NavigationEnd;
         this.isHome.set(nav.urlAfterRedirects === '/' || nav.urlAfterRedirects === '');
         this.closeMenus();
+        if (this.auth.isAuthenticated()) {
+          this.refreshUnreadCount();
+        }
         if (firstNavigation) {
           firstNavigation = false;
           return;
@@ -84,12 +92,16 @@ export class App {
     effect(() => {
       if (this.auth.isAuthenticated()) {
         this.refreshUnreadCount();
+        this.startPolling();
       } else {
+        this.stopPolling();
         this.unreadCount.set(0);
         this.notifications.set([]);
         this.notifOpen.set(false);
       }
     });
+
+    this.destroyRef.onDestroy(() => this.stopPolling());
   }
 
   toggleNotifications(): void {
@@ -126,6 +138,12 @@ export class App {
     this.scrolled.set(window.scrollY > 8);
   }
 
+  onVisibilityChange(): void {
+    if (typeof document !== 'undefined' && !document.hidden && this.auth.isAuthenticated()) {
+      this.refreshUnreadCount();
+    }
+  }
+
   onDocumentClick(event: MouseEvent): void {
     const target = event.target as HTMLElement | null;
     if (this.notifOpen() && !target?.closest('.notif-wrap')) {
@@ -150,21 +168,69 @@ export class App {
             list.map((n) => (n.id === item.id ? { ...n, isRead: true } : n))
           );
           this.unreadCount.update((c) => Math.max(0, c - 1));
-        }
+        },
+        error: () => {}
       });
     }
     this.notifOpen.set(false);
+
+    const role = this.auth.userRole();
+    const refType = item.referenceType ?? '';
+    const refId = item.referenceId;
+
+    if (role === 'ORGANIZER' && refType === 'EVENT' && refId) {
+      this.router.navigate(['/organizer/events', refId, 'planner']);
+      return;
+    }
+    if (role === 'PROFESSIONAL') {
+      if (refType === 'QUOTE_REQUEST' || refType === 'PROPOSAL') {
+        this.router.navigate(['/pro'], { queryParams: { tab: 'requests' } });
+        return;
+      }
+      if (refType === 'BOOKING') {
+        this.router.navigate(['/pro'], { queryParams: { tab: 'bookings' } });
+        return;
+      }
+      if (refType === 'REVIEW') {
+        this.router.navigate(['/pro'], { queryParams: { tab: 'reviews' } });
+        return;
+      }
+      this.router.navigate(['/pro']);
+      return;
+    }
+    if (role === 'ADMIN') {
+      this.router.navigate(['/admin']);
+      return;
+    }
     this.router.navigate([this.auth.getDashboardRoute()]);
   }
 
   markAllRead(): void {
-    const unread = this.notifications().filter((n) => !n.isRead);
-    if (unread.length === 0) return;
-    for (const item of unread) {
-      this.notificationService.markAsRead(item.id).subscribe({ error: () => {} });
+    if (this.unreadCount() === 0) return;
+    this.notificationService.markAllAsRead().subscribe({
+      next: () => {
+        this.notifications.update((list) => list.map((n) => ({ ...n, isRead: true })));
+        this.unreadCount.set(0);
+      },
+      error: () => {}
+    });
+  }
+
+  private startPolling(): void {
+    if (this.pollTimer || typeof window === 'undefined') return;
+    this.pollTimer = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
+      if (this.auth.isAuthenticated()) {
+        this.refreshUnreadCount();
+      }
+    }, 30000);
+  }
+
+  private stopPolling(): void {
+    if (this.pollTimer) {
+      clearInterval(this.pollTimer);
+      this.pollTimer = null;
     }
-    this.notifications.update((list) => list.map((n) => ({ ...n, isRead: true })));
-    this.unreadCount.set(0);
   }
 
   private refreshUnreadCount(): void {

@@ -1,6 +1,7 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, OnInit, computed, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, FormsModule, ReactiveFormsModule, Validators } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, RouterLink } from '@angular/router';
 import { DatePipe, DecimalPipe } from '@angular/common';
 import { AuthService } from '../../core/services/auth.service';
 import { ReferentialService } from '../../core/services/referential.service';
@@ -18,13 +19,14 @@ import {
 } from '../../core/models/professional.models';
 import { BookingItem, BookingStatus, ProposalItem, ProposalStatus, QuoteRequestItem } from '../../core/models/planner.models';
 import { extractApiError } from '../../core/utils/api-error.util';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 import { KpiCardComponent } from '../../shared/components/kpi-card.component';
 
 type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings' | 'reviews';
 
 @Component({
   selector: 'app-pro-workspace',
-  imports: [ReactiveFormsModule, FormsModule, RouterLink, DatePipe, DecimalPipe, KpiCardComponent],
+  imports: [ReactiveFormsModule, FormsModule, RouterLink, DatePipe, DecimalPipe, ConfirmDialogComponent, KpiCardComponent],
   template: `
     <div class="container workspace-wrap">
       <header class="ws-head">
@@ -267,7 +269,7 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
                   </div>
                   <div class="btn-row">
                     <button type="button" class="btn btn-outline btn-sm" (click)="editService(s)">Modifier</button>
-                    <button type="button" class="btn btn-outline btn-sm" (click)="deleteService(s.id)">Supprimer</button>
+                    <button type="button" class="btn btn-outline btn-sm" (click)="askDeleteService(s)">Supprimer</button>
                   </div>
                 </div>
 
@@ -405,7 +407,7 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
                     </div>
                     <div class="btn-row">
                       <button type="submit" class="btn btn-accent btn-sm">Transmettre la proposition</button>
-                      <button type="button" class="btn btn-outline btn-sm" (click)="declineRequest(qr.id)">Décliner la demande</button>
+                      <button type="button" class="btn btn-outline btn-sm" (click)="askDeclineRequest(qr)">Décliner la demande</button>
                     </div>
                   </form>
                 } @else {
@@ -429,7 +431,7 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
                       }
                       @if (prop.status === 'PENDING') {
                         <div class="btn-row" style="margin-top: 0.75rem">
-                          <button type="button" class="btn btn-outline btn-sm" (click)="withdrawProposal(prop.id)">
+                          <button type="button" class="btn btn-outline btn-sm" (click)="askWithdrawProposal(prop)">
                             Retirer la proposition
                           </button>
                         </div>
@@ -526,6 +528,16 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
           }
         </div>
       }
+
+      <app-confirm-dialog
+        [open]="pendingConfirm() !== null"
+        [title]="pendingConfirm()?.title ?? ''"
+        [message]="pendingConfirm()?.message ?? ''"
+        [confirmLabel]="pendingConfirm()?.confirmLabel ?? 'Confirmer'"
+        [tone]="pendingConfirm()?.tone ?? 'danger'"
+        (confirmed)="executePendingConfirm()"
+        (cancelled)="pendingConfirm.set(null)"
+      />
     </div>
   `,
   styles: [`
@@ -650,6 +662,8 @@ type ProTab = 'profile' | 'services' | 'availabilities' | 'requests' | 'bookings
 })
 export class ProWorkspaceComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
+  private readonly route = inject(ActivatedRoute);
+  private readonly destroyRef = inject(DestroyRef);
   private readonly referentialService = inject(ReferentialService);
   private readonly proService = inject(ProfessionalService);
   private readonly plannerService = inject(PlannerService);
@@ -657,6 +671,13 @@ export class ProWorkspaceComponent implements OnInit {
   protected readonly auth = inject(AuthService);
 
   protected readonly activeTab = signal<ProTab>('profile');
+  protected readonly pendingConfirm = signal<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    tone: 'danger' | 'accent';
+    run: () => void;
+  } | null>(null);
   protected readonly cities = signal<City[]>([]);
   protected readonly categories = signal<Category[]>([]);
   protected readonly profile = signal<ProfessionalDetail | null>(null);
@@ -743,7 +764,52 @@ export class ProWorkspaceComponent implements OnInit {
   ngOnInit(): void {
     this.referentialService.getCities().subscribe({ next: (d) => this.cities.set(d), error: () => {} });
     this.referentialService.getCategories().subscribe({ next: (d) => this.categories.set(d), error: () => {} });
+    this.route.queryParamMap
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((qp) => {
+        const tab = qp.get('tab') as ProTab | null;
+        const validTabs: ProTab[] = ['profile', 'services', 'availabilities', 'requests', 'bookings', 'reviews'];
+        if (tab && validTabs.includes(tab)) {
+          this.activeTab.set(tab);
+        }
+      });
     this.loadProfile();
+  }
+
+  executePendingConfirm(): void {
+    const action = this.pendingConfirm();
+    this.pendingConfirm.set(null);
+    action?.run();
+  }
+
+  askDeleteService(s: ServiceOffering): void {
+    this.pendingConfirm.set({
+      title: 'Supprimer cette prestation ?',
+      message: `La prestation « ${s.title} » et ses photos associées seront supprimées de votre vitrine.`,
+      confirmLabel: 'Supprimer',
+      tone: 'danger',
+      run: () => this.deleteService(s.id)
+    });
+  }
+
+  askDeclineRequest(qr: QuoteRequestItem): void {
+    this.pendingConfirm.set({
+      title: 'Décliner cette demande de devis ?',
+      message: `L'organisateur ${qr.organizerName} sera informé que vous ne donnez pas suite pour « ${qr.eventTitle} ».`,
+      confirmLabel: 'Décliner',
+      tone: 'danger',
+      run: () => this.declineRequest(qr.id)
+    });
+  }
+
+  askWithdrawProposal(prop: ProposalItem): void {
+    this.pendingConfirm.set({
+      title: 'Retirer votre proposition ?',
+      message: `Votre devis de ${prop.proposedPrice} DH pour « ${prop.eventTitle} » ne pourra plus être accepté par l'organisateur.`,
+      confirmLabel: 'Retirer',
+      tone: 'danger',
+      run: () => this.withdrawProposal(prop.id)
+    });
   }
 
   openRequestsTab(): void {

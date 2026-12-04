@@ -20,4 +20,8 @@ export class NotificationService {
   markAsRead(id: number): Observable<NotificationItem> {
     return this.http.patch<NotificationItem>(`${this.apiUrl}/${id}/read`, {});
   }
+
+  markAllAsRead(): Observable<{ updated: number }> {
+    return this.http.patch<{ updated: number }>(`${this.apiUrl}/read-all`, {});
+  }
 }

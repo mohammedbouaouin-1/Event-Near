@@ -6,12 +6,13 @@ import { FormsModule } from '@angular/forms';
 import { PlannerService } from '../../core/services/planner.service';
 import { ToastService } from '../../core/services/toast.service';
 import { extractApiError } from '../../core/utils/api-error.util';
-import { BookingStatus, EventPlannerData, ProposalStatus, QuoteRequestStatus } from '../../core/models/planner.models';
+import { BookingStatus, EventPlannerData, ProposalItem, ProposalStatus, QuoteRequestStatus } from '../../core/models/planner.models';
 import { EventServiceStatus } from '../../core/models/event.models';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 
 @Component({
   selector: 'app-event-planner',
-  imports: [RouterLink, DatePipe, DecimalPipe, FormsModule],
+  imports: [RouterLink, DatePipe, DecimalPipe, FormsModule, ConfirmDialogComponent],
   template: `
     @if (loading()) {
       <div class="container planner-wrap">
@@ -148,10 +149,10 @@ import { EventServiceStatus } from '../../core/models/event.models';
 
                   @if (p.status === 'PENDING' && !isProposalExpired(p.validUntil)) {
                     <div class="row-actions no-print">
-                      <button type="button" class="btn btn-accent btn-sm" [disabled]="busyId() === p.id" (click)="acceptProposal(p.id)">
+                      <button type="button" class="btn btn-accent btn-sm" [disabled]="busyId() === p.id" (click)="askAcceptProposal(p)">
                         {{ busyId() === p.id ? 'Traitement...' : 'Accepter le devis' }}
                       </button>
-                      <button type="button" class="btn btn-outline btn-sm" [disabled]="busyId() === p.id" (click)="rejectProposal(p.id)">Refuser</button>
+                      <button type="button" class="btn btn-outline btn-sm" [disabled]="busyId() === p.id" (click)="askRejectProposal(p)">Refuser</button>
                     </div>
                   } @else if (p.status === 'PENDING' && isProposalExpired(p.validUntil)) {
                     <span class="badge badge-danger" style="margin-top: 0.65rem">Proposition expirée</span>
@@ -303,6 +304,16 @@ import { EventServiceStatus } from '../../core/models/event.models';
             <p class="muted">Aucune réservation confirmée pour cet événement.</p>
           }
         </section>
+
+        <app-confirm-dialog
+          [open]="pendingConfirm() !== null"
+          [title]="pendingConfirm()?.title ?? ''"
+          [message]="pendingConfirm()?.message ?? ''"
+          [confirmLabel]="pendingConfirm()?.confirmLabel ?? 'Confirmer'"
+          [tone]="pendingConfirm()?.tone ?? 'accent'"
+          (confirmed)="executePendingConfirm()"
+          (cancelled)="pendingConfirm.set(null)"
+        />
       </div>
     } @else {
       <div class="container planner-wrap">
@@ -490,6 +501,13 @@ export class EventPlannerComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
   protected readonly busyId = signal<number | null>(null);
+  protected readonly pendingConfirm = signal<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    tone: 'danger' | 'accent';
+    run: () => void;
+  } | null>(null);
 
   ngOnInit(): void {
     this.route.paramMap
@@ -499,6 +517,46 @@ export class EventPlannerComponent implements OnInit {
         this.loading.set(true);
         this.loadPlanner();
       });
+  }
+
+  executePendingConfirm(): void {
+    const action = this.pendingConfirm();
+    this.pendingConfirm.set(null);
+    action?.run();
+  }
+
+  askAcceptProposal(p: ProposalItem): void {
+    const b = this.data()?.budget;
+    const price = p.proposedPrice ?? 0;
+    let msg = `Vous allez accepter le devis de ${p.professionalName} (${p.categoryName}) pour ${this.fmt.format(price)} DH.`;
+    if (b) {
+      const projected = b.confirmedAmount + b.pendingAmount + price;
+      const remainingAfter = b.totalBudget - projected;
+      const pct = b.totalBudget > 0 ? Math.round((projected / b.totalBudget) * 100) : 0;
+      msg += `\n\nImpact budget : ${this.fmt.format(projected)} DH engagés sur ${this.fmt.format(b.totalBudget)} DH (${pct} %).`;
+      if (remainingAfter < 0) {
+        msg += ` Attention : dépassement estimé de ${this.fmt.format(Math.abs(remainingAfter))} DH.`;
+      } else {
+        msg += ` Il vous restera ${this.fmt.format(remainingAfter)} DH disponibles.`;
+      }
+    }
+    this.pendingConfirm.set({
+      title: 'Accepter ce devis ?',
+      message: msg,
+      confirmLabel: 'Confirmer le devis',
+      tone: 'accent',
+      run: () => this.acceptProposal(p.id)
+    });
+  }
+
+  askRejectProposal(p: ProposalItem): void {
+    this.pendingConfirm.set({
+      title: 'Refuser ce devis ?',
+      message: `La proposition de ${p.professionalName} (${this.fmt.format(p.proposedPrice)} DH) sera marquée comme refusée.`,
+      confirmLabel: 'Refuser',
+      tone: 'danger',
+      run: () => this.rejectProposal(p.id)
+    });
   }
 
   printRoadmap(): void {

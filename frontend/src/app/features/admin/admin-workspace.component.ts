@@ -18,6 +18,7 @@ import { ModerationStatus, ReviewItem, VerificationStatus } from '../../core/mod
 import { KpiCardComponent } from '../../shared/components/kpi-card.component';
 import { EmptyStateComponent } from '../../shared/components/empty-state.component';
 import { IconComponent } from '../../shared/components/icon.component';
+import { ConfirmDialogComponent } from '../../shared/components/confirm-dialog.component';
 
 type AdminTab = 'overview' | 'professionals' | 'referentials' | 'moderation';
 type ProStatusFilter = 'ALL' | VerificationStatus;
@@ -33,7 +34,8 @@ type UserRoleFilter = 'ALL' | UserRole;
     DecimalPipe,
     KpiCardComponent,
     EmptyStateComponent,
-    IconComponent
+    IconComponent,
+    ConfirmDialogComponent
   ],
   template: `
     <div class="container admin-wrap">
@@ -153,7 +155,7 @@ type UserRoleFilter = 'ALL' | UserRole;
                     <button type="button" class="btn btn-accent btn-sm" (click)="verifyPro(p.id, 'VERIFIED')">
                       Valider
                     </button>
-                    <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="verifyPro(p.id, 'REJECTED')">
+                    <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="askRejectPro(p)">
                       Rejeter
                     </button>
                   </div>
@@ -378,7 +380,7 @@ type UserRoleFilter = 'ALL' | UserRole;
                             <button type="button" class="btn btn-accent btn-sm" (click)="verifyPro(p.id, 'VERIFIED')">Valider</button>
                           }
                           @if (p.verificationStatus !== 'REJECTED') {
-                            <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="verifyPro(p.id, 'REJECTED')">Rejeter</button>
+                            <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="askRejectPro(p)">Rejeter</button>
                           }
                         </div>
                       </td>
@@ -593,7 +595,7 @@ type UserRoleFilter = 'ALL' | UserRole;
                       <button type="button" class="btn btn-accent btn-sm" (click)="moderateReview(r.id, 'PUBLISHED')">Publier</button>
                     }
                     @if (r.moderationStatus !== 'HIDDEN') {
-                      <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="moderateReview(r.id, 'HIDDEN')">Masquer</button>
+                      <button type="button" class="btn btn-outline btn-sm danger-hover" (click)="askHideReview(r)">Masquer</button>
                     }
                   </div>
                 </article>
@@ -694,7 +696,7 @@ type UserRoleFilter = 'ALL' | UserRole;
                             type="button"
                             class="btn btn-outline btn-sm"
                             [class.danger-hover]="u.active"
-                            (click)="toggleUser(u.id)"
+                            (click)="askToggleUser(u)"
                           >
                             {{ u.active ? 'Désactiver' : 'Réactiver' }}
                           </button>
@@ -716,6 +718,16 @@ type UserRoleFilter = 'ALL' | UserRole;
           }
         </section>
       }
+
+      <app-confirm-dialog
+        [open]="pendingConfirm() !== null"
+        [title]="pendingConfirm()?.title ?? ''"
+        [message]="pendingConfirm()?.message ?? ''"
+        [confirmLabel]="pendingConfirm()?.confirmLabel ?? 'Confirmer'"
+        [tone]="pendingConfirm()?.tone ?? 'danger'"
+        (confirmed)="executePendingConfirm()"
+        (cancelled)="pendingConfirm.set(null)"
+      />
     </div>
   `,
   styles: [`
@@ -998,6 +1010,13 @@ export class AdminWorkspaceComponent implements OnInit {
   protected readonly reviewStatusFilter = signal<ReviewStatusFilter>('ALL');
   protected readonly userQuery = signal('');
   protected readonly userRoleFilter = signal<UserRoleFilter>('ALL');
+  protected readonly pendingConfirm = signal<{
+    title: string;
+    message: string;
+    confirmLabel: string;
+    tone: 'danger' | 'accent';
+    run: () => void;
+  } | null>(null);
 
   protected newCityName = '';
   protected newCategoryName = '';
@@ -1101,6 +1120,46 @@ export class AdminWorkspaceComponent implements OnInit {
 
   ngOnInit(): void {
     this.loadAll();
+  }
+
+  executePendingConfirm(): void {
+    const action = this.pendingConfirm();
+    this.pendingConfirm.set(null);
+    action?.run();
+  }
+
+  askRejectPro(p: AdminProfessional): void {
+    this.pendingConfirm.set({
+      title: 'Rejeter ce profil prestataire ?',
+      message: `Le profil « ${p.businessName} » ne sera plus visible publiquement dans le catalogue.`,
+      confirmLabel: 'Rejeter',
+      tone: 'danger',
+      run: () => this.verifyPro(p.id, 'REJECTED')
+    });
+  }
+
+  askHideReview(r: ReviewItem): void {
+    this.pendingConfirm.set({
+      title: 'Masquer cet avis client ?',
+      message: `L'avis ${r.rating}/5 de ${r.organizerName} sur « ${r.professionalName} » sera masqué et exclu du calcul de la note moyenne.`,
+      confirmLabel: 'Masquer',
+      tone: 'danger',
+      run: () => this.moderateReview(r.id, 'HIDDEN')
+    });
+  }
+
+  askToggleUser(u: User): void {
+    if (!u.active) {
+      this.toggleUser(u.id);
+      return;
+    }
+    this.pendingConfirm.set({
+      title: 'Désactiver ce compte utilisateur ?',
+      message: `${u.firstName} ${u.lastName} (${u.email}) ne pourra plus se connecter à la plateforme tant que son compte restera désactivé.`,
+      confirmLabel: 'Désactiver',
+      tone: 'danger',
+      run: () => this.toggleUser(u.id)
+    });
   }
 
   refreshAll(): void {

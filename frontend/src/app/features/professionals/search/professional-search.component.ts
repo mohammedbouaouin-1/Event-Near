@@ -2,7 +2,7 @@ import { DecimalPipe } from '@angular/common';
 import { Component, DestroyRef, HostListener, OnInit, computed, inject, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject, catchError, debounceTime, merge, of, startWith, switchMap, tap } from 'rxjs';
 import { ReferentialService } from '../../../core/services/referential.service';
 import { ProfessionalService } from '../../../core/services/professional.service';
@@ -140,9 +140,9 @@ interface ActiveFilterChip {
                 type="range"
                 class="budget-slider"
                 min="0"
-                max="25000"
-                step="500"
-                [value]="filterSnapshot().maxBudget ? Number(filterSnapshot().maxBudget) : 25000"
+                max="100000"
+                step="1000"
+                [value]="filterSnapshot().maxBudget ? Number(filterSnapshot().maxBudget) : 100000"
                 (input)="onBudgetRange($event)"
               />
               <div class="pill-group compact">
@@ -894,6 +894,7 @@ interface ActiveFilterChip {
 export class ProfessionalSearchComponent implements OnInit {
   private readonly fb = inject(FormBuilder);
   private readonly route = inject(ActivatedRoute);
+  private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
   private readonly referentialService = inject(ReferentialService);
   private readonly proService = inject(ProfessionalService);
@@ -917,7 +918,7 @@ export class ProfessionalSearchComponent implements OnInit {
   }
   protected readonly today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 
-  protected readonly budgetPresets = [5000, 10000, 20000] as const;
+  protected readonly budgetPresets = [10000, 25000, 50000] as const;
   protected readonly sortOptions = [
     { value: 'score', label: 'Pertinence' },
     { value: 'rating', label: 'Mieux notés' },
@@ -988,13 +989,24 @@ export class ProfessionalSearchComponent implements OnInit {
     this.route.queryParamMap
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((qp) => {
-        this.filtersForm.patchValue({
+        const sort = qp.get('sortBy');
+        const validSort = sort === 'rating' || sort === 'price_asc' || sort === 'price_desc' ? sort : 'score';
+        const nextVal = {
           query: qp.get('query') ?? '',
           cityId: qp.get('cityId') ?? '',
           categoryId: qp.get('categoryId') ?? '',
-          eventDate: qp.get('eventDate') ?? ''
-        });
-        this.filterSnapshot.set(this.filtersForm.getRawValue());
+          maxBudget: qp.get('maxBudget') ?? '',
+          eventDate: qp.get('eventDate') ?? '',
+          minRating: qp.get('minRating') ?? '',
+          sortBy: validSort as 'score' | 'rating' | 'price_asc' | 'price_desc'
+        };
+        const cur = this.filtersForm.getRawValue();
+        const changed = (Object.keys(nextVal) as (keyof typeof nextVal)[]).some((k) => cur[k] !== nextVal[k]);
+        if (changed) {
+          this.filtersForm.patchValue(nextVal, { emitEvent: false });
+          this.filterSnapshot.set(this.filtersForm.getRawValue());
+          this.reload$.next();
+        }
       });
 
     if (this.auth.userRole() === 'ORGANIZER') {
@@ -1011,7 +1023,10 @@ export class ProfessionalSearchComponent implements OnInit {
     merge(this.filtersForm.valueChanges.pipe(debounceTime(260)), this.reload$)
       .pipe(
         startWith(null),
-        tap(() => this.loading.set(true)),
+        tap(() => {
+          this.loading.set(true);
+          this.syncUrlParams();
+        }),
         switchMap(() =>
           this.proService.search(this.currentFilters()).pipe(catchError(() => of([] as ProfessionalCard[])))
         ),
@@ -1021,6 +1036,24 @@ export class ProfessionalSearchComponent implements OnInit {
         this.professionals.set(data);
         this.loading.set(false);
       });
+  }
+
+  private syncUrlParams(): void {
+    const raw = this.filtersForm.getRawValue();
+    const queryParams: Record<string, string | null> = {
+      query: raw.query.trim() || null,
+      cityId: raw.cityId || null,
+      categoryId: raw.categoryId || null,
+      maxBudget: raw.maxBudget || null,
+      eventDate: raw.eventDate || null,
+      minRating: raw.minRating || null,
+      sortBy: raw.sortBy && raw.sortBy !== 'score' ? raw.sortBy : null
+    };
+    const cur = this.route.snapshot.queryParams;
+    const needsNav = Object.entries(queryParams).some(([k, v]) => (cur[k] ?? null) !== v);
+    if (needsNav) {
+      this.router.navigate([], { relativeTo: this.route, queryParams, replaceUrl: true });
+    }
   }
 
   selectCategory(categoryId: string): void {
@@ -1041,7 +1074,7 @@ export class ProfessionalSearchComponent implements OnInit {
 
   onBudgetRange(event: Event): void {
     const val = Number((event.target as HTMLInputElement).value);
-    this.filtersForm.controls.maxBudget.setValue(val >= 25000 || val <= 0 ? '' : String(val));
+    this.filtersForm.controls.maxBudget.setValue(val >= 100000 || val <= 0 ? '' : String(val));
   }
 
   setBudgetPreset(amount: number): void {

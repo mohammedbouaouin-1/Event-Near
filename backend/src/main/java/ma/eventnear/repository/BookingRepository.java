@@ -23,4 +23,5 @@ public interface BookingRepository extends JpaRepository<Booking, Long> {
     );
     long countByStatus(BookingStatus status);
     long countByProfessionalIdAndStatus(Long professionalId, BookingStatus status);
+    List<Booking> findByStatusAndEventDateBefore(BookingStatus status, LocalDate date);
 }
