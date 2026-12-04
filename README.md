@@ -14,7 +14,7 @@ EventNear est une plateforme de recherche de prestataires et d'organisation d'é
 Prérequis : Java 17, Node.js 22 (22.12 ou plus récent), npm, Git et Docker avec Compose. Maven est fourni par le wrapper du projet.
 
 ```powershell
-git clone -b refonte-etudiante https://github.com/mohammedbouaouin-1/Event-Near.git
+git clone https://github.com/mohammedbouaouin-1/Event-Near.git
 cd Event-Near
 docker compose up -d
 ```
