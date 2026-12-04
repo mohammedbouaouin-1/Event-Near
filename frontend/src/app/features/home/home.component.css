@@ -42,7 +42,7 @@ h2 { margin: 0; font-size: clamp(1.8rem, 3vw, 2.5rem); line-height: 1.15; }
 .steps span { font-size: 1.1rem; color: var(--teal-dark); }
 .steps h3 { font-size: 1.35rem; margin: .5rem 0; }
 .steps p, .join p { margin: 0; color: var(--muted); }
-.join { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; padding: 2rem; background: var(--amber-soft); border-radius: var(--radius-lg); }
+.join { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; padding: 2rem; background: var(--teal-soft); border-radius: var(--radius-lg); }
 .join h2 { font-size: 1.75rem; margin-bottom: .5rem; }
 @media (max-width: 980px) {
   .categories, .pro-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }

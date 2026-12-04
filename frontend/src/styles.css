@@ -1,30 +1,32 @@
 :root {
   color-scheme: light;
-  --navy: #493629;
-  --navy-light: #6d4e39;
-  --navy-soft: rgba(73, 54, 41, 0.08);
-  --heading: #493629;
-  --teal: #805033;
-  --teal-dark: #704127;
-  --teal-btn: #805033;
-  --teal-btn-hover: #704127;
-  --teal-soft: #f1e4d5;
-  --amber: #815414;
-  --amber-soft: #f9ebc4;
-  --sand: #bd9252;
-  --sand-soft: rgba(184, 139, 88, 0.14);
-  --terracotta: #b85c32;
-  --bg: #faf6ed;
-  --bg-alt: #f4ead8;
-  --surface: #fffdf8;
-  --surface-soft: #f7f0e5;
-  --nav-bg: rgba(250, 246, 237, 0.98);
-  --text: #3b3129;
-  --muted: #6e6053;
-  --border: #e5dbca;
-  --input-border: #cfc0ad;
-  --badge-bg: #f2e7d6;
-  --badge-text: #503e30;
+  --navy: #42283f;
+  --navy-light: #654360;
+  --navy-soft: rgba(66, 40, 63, 0.08);
+  --heading: #42283f;
+  --teal: #963d62;
+  --teal-dark: #772c4e;
+  --teal-btn: #963d62;
+  --teal-btn-hover: #772c4e;
+  --teal-soft: #f8e7ed;
+  --amber: #79591f;
+  --amber-soft: #f7edda;
+  --sand: #b68b47;
+  --sand-soft: rgba(182, 139, 71, 0.14);
+  --terracotta: #b45070;
+  --bg: #fff9f7;
+  --bg-alt: #f5edf1;
+  --surface: #ffffff;
+  --surface-soft: #fcf4f5;
+  --nav-bg: rgba(255, 249, 247, 0.98);
+  --text: #382d37;
+  --muted: #71626e;
+  --border: #e9dce3;
+  --input-border: #cdbbc7;
+  --badge-bg: #f1e6ec;
+  --badge-text: #593b53;
+  --success: #286b4d;
+  --success-soft: #e5f3eb;
   --danger: #dc2626;
   --danger-soft: #fef2f2;
   --radius-sm: 10px;
@@ -42,38 +44,40 @@
   --space-4: 1.5rem;
   --space-5: 2.5rem;
   --space-6: 4rem;
-  --shadow-sm: 0 1px 3px rgba(72, 49, 32, 0.06), 0 1px 2px rgba(72, 49, 32, 0.04);
-  --shadow: 0 10px 28px rgba(72, 49, 32, 0.08);
-  --shadow-lg: 0 20px 44px rgba(72, 49, 32, 0.16);
+  --shadow-sm: 0 1px 3px rgba(66, 40, 63, 0.06), 0 1px 2px rgba(66, 40, 63, 0.04);
+  --shadow: 0 10px 28px rgba(66, 40, 63, 0.08);
+  --shadow-lg: 0 20px 44px rgba(66, 40, 63, 0.16);
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
-  --navy: #65442e;
-  --navy-light: #835b3e;
-  --navy-soft: rgba(219, 177, 126, 0.14);
-  --heading: #f6eadb;
-  --teal: #e0b27b;
-  --teal-dark: #f0c797;
-  --teal-btn: #805033;
-  --teal-btn-hover: #985f3e;
-  --teal-soft: rgba(224, 178, 123, 0.14);
+  --navy: #5a3a57;
+  --navy-light: #795371;
+  --navy-soft: rgba(233, 162, 188, 0.14);
+  --heading: #f9edf4;
+  --teal: #e9a2bc;
+  --teal-dark: #f8c1d5;
+  --teal-btn: #963d62;
+  --teal-btn-hover: #a84971;
+  --teal-soft: rgba(233, 162, 188, 0.14);
   --amber: #f59e0b;
   --amber-soft: rgba(245, 158, 11, 0.14);
-  --sand: #d4a978;
-  --sand-soft: rgba(212, 169, 120, 0.16);
-  --terracotta: #e08253;
-  --bg: #211b17;
-  --bg-alt: #2b221d;
-  --surface: #302720;
-  --surface-soft: #3b3028;
-  --nav-bg: rgba(33, 27, 23, 0.98);
-  --text: #eee2d3;
-  --muted: #c5b4a4;
-  --border: #4b3d32;
-  --input-border: #695345;
-  --badge-bg: #46372b;
-  --badge-text: #e6d3bf;
+  --sand: #d9b374;
+  --sand-soft: rgba(217, 179, 116, 0.16);
+  --terracotta: #ea91ad;
+  --bg: #211923;
+  --bg-alt: #2a202c;
+  --surface: #322637;
+  --surface-soft: #3e3042;
+  --nav-bg: rgba(33, 25, 35, 0.98);
+  --text: #f2e5ee;
+  --muted: #cbb8c7;
+  --border: #4e3b50;
+  --input-border: #6d566e;
+  --badge-bg: #473249;
+  --badge-text: #e6d0e0;
+  --success: #a5dec0;
+  --success-soft: rgba(91, 174, 125, 0.16);
   --danger: #f87171;
   --danger-soft: rgba(248, 113, 113, 0.14);
   --shadow-sm: 0 2px 10px rgba(0, 0, 0, 0.25);
@@ -113,7 +117,7 @@ h4 {
 h1, h2 { font-family: 'Lora', Georgia, serif; font-weight: 600; }
 
 ::selection {
-  background: rgba(128, 80, 51, 0.28);
+  background: rgba(150, 61, 98, 0.28);
 }
 
 .sr-only {
@@ -142,7 +146,7 @@ a {
   position: absolute;
   top: -100px;
   left: 1rem;
-  background: var(--teal);
+  background: var(--teal-btn);
   color: #fff;
   padding: 0.55rem 1rem;
   border-radius: 8px;
@@ -200,14 +204,11 @@ a {
 .btn-accent {
   background: var(--teal-btn);
   color: #fff;
-  box-shadow: 0 2px 10px rgba(128, 80, 51, 0.24);
 }
 
 .btn-primary:hover:not(:disabled),
 .btn-accent:hover:not(:disabled) {
   background: var(--teal-btn-hover);
-  box-shadow: 0 6px 18px rgba(128, 80, 51, 0.32);
-  transform: translateY(-1px);
 }
 
 .btn-outline {
@@ -315,7 +316,7 @@ a {
   outline: none;
   background: var(--surface);
   border-color: var(--teal);
-  box-shadow: 0 0 0 3px rgba(128, 80, 51, 0.16);
+  box-shadow: 0 0 0 3px rgba(150, 61, 98, 0.16);
 }
 
 .form-control.ng-invalid.ng-touched {
@@ -329,7 +330,7 @@ a {
 }
 
 [data-theme="dark"] .badge-navy {
-  color: #e6d3bf;
+  color: #e6d0e0;
 }
 
 .table-wrap {
@@ -388,9 +389,9 @@ a {
 }
 
 .alert-success {
-  background: var(--teal-soft);
-  color: var(--teal-dark);
-  border: 1px solid rgba(128, 80, 51, 0.3);
+  background: var(--success-soft);
+  color: var(--success);
+  border: 1px solid var(--success);
   border-radius: var(--radius-sm);
   padding: 0.78rem 1rem;
   font-size: 0.9rem;
@@ -451,7 +452,7 @@ a {
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: rgba(7, 13, 24, 0.95);
+  background: rgba(27, 19, 30, 0.95);
   backdrop-filter: blur(10px);
   display: flex;
   align-items: center;
@@ -470,15 +471,15 @@ a {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  color: #f8fafc;
+  color: #fff9f7;
   font-size: 0.9rem;
 }
 .lb-brand { font-weight: 700; }
-.lb-counter { color: #c5b4a4; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
+.lb-counter { color: #cbb8c7; font-variant-numeric: tabular-nums; font-size: 0.85rem; }
 .lb-center { display: flex; flex-direction: column; align-items: center; gap: 0.95rem; max-width: min(1040px, 90vw); }
 .lb-figure { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 0.6rem; }
 .lb-figure img { max-width: 100%; max-height: 68vh; object-fit: contain; border-radius: 12px; box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5); }
-.lb-figure figcaption { color: #e6d3bf; font-size: 0.86rem; text-align: center; }
+.lb-figure figcaption { color: #e6d0e0; font-size: 0.86rem; text-align: center; }
 .lb-strip { display: flex; gap: 0.5rem; justify-content: center; flex-wrap: wrap; }
 .lb-thumb {
   width: 68px;
@@ -492,7 +493,7 @@ a {
   background: transparent;
   transition: opacity 0.15s ease, border-color 0.15s ease;
 }
-.lb-thumb.active, .lb-thumb:hover { opacity: 1; border-color: #f0c797; }
+.lb-thumb.active, .lb-thumb:hover { opacity: 1; border-color: #f8c1d5; }
 .lb-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .lb-close, .lb-nav {
   width: 40px;

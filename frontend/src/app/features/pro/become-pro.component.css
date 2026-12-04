@@ -9,7 +9,7 @@
 
 .photo-frame {
   position: relative; flex: 1; min-height: 410px;
-  background: #0f172a; box-shadow: var(--shadow);
+  background: #352436; box-shadow: var(--shadow);
 }
 .photo-frame img {
   position: absolute; inset: 0; width: 100%; height: 100%;
@@ -19,9 +19,9 @@
   position: absolute; inset: 0;
   background: linear-gradient(
     180deg,
-    rgba(10, 20, 35, 0.08) 0%,
-    rgba(10, 20, 35, 0.25) 45%,
-    rgba(10, 20, 35, 0.86) 100%
+    rgba(50, 30, 49, 0.08) 0%,
+    rgba(50, 30, 49, 0.25) 45%,
+    rgba(50, 30, 49, 0.86) 100%
   );
 }
 .photo-caption {
@@ -34,7 +34,7 @@
   padding: 0.26rem 0.72rem; border-radius: 999px;
   background: rgba(255, 255, 255, 0.16); backdrop-filter: blur(8px);
   border: 1px solid rgba(255, 255, 255, 0.24);
-  color: #fae9d0; font-size: 0.72rem; font-weight: 700;
+  color: #f8e4ed; font-size: 0.72rem; font-weight: 700;
   text-transform: uppercase; letter-spacing: 0.07em;
 }
 .photo-caption h1 {
@@ -44,7 +44,7 @@
 }
 .photo-caption p {
   margin: 0; max-width: 50ch;
-  color: rgba(241, 245, 249, 0.92); font-size: 0.95rem; line-height: 1.6;
+  color: rgba(255, 249, 247, 0.92); font-size: 0.95rem; line-height: 1.6;
 }
 
 .peers-line {

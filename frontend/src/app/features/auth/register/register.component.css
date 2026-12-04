@@ -5,28 +5,28 @@
 }
 .auth-aside {
   background:
-    linear-gradient(165deg, rgba(10, 22, 38, 0.72) 0%, rgba(12, 46, 56, 0.88) 100%),
+    linear-gradient(165deg, rgba(50, 30, 49, 0.72) 0%, rgba(86, 35, 65, 0.88) 100%),
     url('/images/decoration.jpg') center / cover no-repeat;
   color: #fff; padding: 2.5rem 2rem; display: flex; flex-direction: column; justify-content: center;
 }
 .auth-aside.pro-mode {
   background:
-    linear-gradient(165deg, rgba(10, 22, 38, 0.76) 0%, rgba(12, 46, 56, 0.9) 100%),
+    linear-gradient(165deg, rgba(50, 30, 49, 0.76) 0%, rgba(86, 35, 65, 0.9) 100%),
     url('/images/salle.jpg') center / cover no-repeat;
 }
 .aside-badge {
-  align-self: flex-start; font-size: 0.76rem; font-weight: 700; color: #99f6e4;
+  align-self: flex-start; font-size: 0.76rem; font-weight: 700; color: #f8c1d5;
   background: rgba(255,255,255,0.12); padding: 0.25rem 0.72rem; border-radius: 999px; margin-bottom: 1rem;
 }
 .auth-aside > * { position: relative; z-index: 1; }
 .auth-aside h2 { margin: 0 0 0.65rem; font-size: 1.55rem; color: #fff; }
-.auth-aside p { margin: 0 0 1.25rem; color: #cbd5e1; font-size: 0.92rem; line-height: 1.58; }
-.auth-aside ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.88rem; color: #e2e8f0; }
+.auth-aside p { margin: 0 0 1.25rem; color: #e5d7e2; font-size: 0.92rem; line-height: 1.58; }
+.auth-aside ul { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 0.55rem; font-size: 0.88rem; color: #f2e5ee; }
 .auth-aside li { padding-left: 1rem; position: relative; }
-.auth-aside li::before { content: ''; position: absolute; left: 0; top: 0.48rem; width: 6px; height: 6px; border-radius: 50%; background: #e8bc85; }
+.auth-aside li::before { content: ''; position: absolute; left: 0; top: 0.48rem; width: 6px; height: 6px; border-radius: 50%; background: #e3b4c9; }
 .aside-link {
   margin-top: 1.5rem; align-self: flex-start; font-size: 0.85rem; font-weight: 600;
-  color: #99f6e4; text-decoration: underline; text-underline-offset: 3px;
+  color: #f8c1d5; text-decoration: underline; text-underline-offset: 3px;
 }
 .aside-link:hover { color: #fff; }
 .auth-form-pane { padding: 2.25rem; }

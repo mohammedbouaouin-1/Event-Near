@@ -60,7 +60,7 @@ h2 { margin: 0; font-size: 1.2rem; }
   border: 1px solid var(--border); background: var(--surface);
   display: flex; justify-content: space-between; align-items: center; gap: 0.6rem;
 }
-.service-item.done { border-color: rgba(128, 80, 51, 0.35); background: var(--teal-soft); }
+.service-item.done { border-color: rgba(150, 61, 98, 0.35); background: var(--teal-soft); }
 .service-item strong { display: block; font-size: 0.92rem; color: var(--heading); }
 .srv-status { font-size: 0.78rem; color: var(--muted); }
 .link-sm { color: var(--teal-dark); font-weight: 600; font-size: 0.83rem; }

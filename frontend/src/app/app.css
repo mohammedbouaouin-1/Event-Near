@@ -31,12 +31,12 @@
   width: 34px;
   height: 34px;
   border-radius: 10px;
-  background: #805033;
+  background: #963d62;
   color: #fff;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.22);
+  box-shadow: 0 2px 8px rgba(150, 61, 98, 0.22);
   transition: transform 0.18s ease;
 }
 
@@ -190,7 +190,7 @@
   width: 30px;
   height: 30px;
   border-radius: 50%;
-  background: #805033;
+  background: #963d62;
   color: #fff;
   display: inline-flex;
   align-items: center;
